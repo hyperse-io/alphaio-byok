@@ -1,0 +1,27 @@
+{
+  "name": "Cursor-BYOK-Next UI Tests",
+  "version": "1.0.0",
+  "build": 1,
+  "rust": "..",
+  "window": {
+    "titleBar": { "style": "hidden" }
+  },
+  "theme": "../theme.json",
+  "tailwind": {
+    "fontFamily": {
+      "win": "Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI, Microsoft YaHei",
+      "win-enhanced": "Noto Sans SC, Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI, Microsoft YaHei"
+    },
+    "ease": {
+      "soft": [0.22, 1, 0.36, 1],
+      "continuity": [0.32, 0.72, 0, 1]
+    }
+  },
+  "capabilities": {
+    "application": true,
+    "clipboard": true,
+    "host": ["cursor.*", "calls.*", "desktop.*", "models.*", "providers.*", "webTools.*", "imageGen.*"],
+    "statusBar": true,
+    "openUrl": { "schemes": ["http", "https"] }
+  }
+}

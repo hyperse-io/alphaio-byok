@@ -1,0 +1,92 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "npm: install",
+      "type": "shell",
+      "command": "npm ci",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run: dev (nsh run)",
+      "detail": "nsh run against the isolated dev data directory (~/.cursor-byok-next-dev): its own CA, storage keys and harness state, and no real takeover of the installed Cursor.",
+      "type": "shell",
+      "command": "nsh",
+      "args": ["run"],
+      "options": {
+        "cwd": "${workspaceFolder}/apps/desktop",
+        "env": { "CURSOR_BYOK_NEXT_DATA_DIR": "${userHome}/.cursor-byok-next-dev" }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run: production takeover (nsh run)",
+      "detail": "Quits the running packaged app (正式版), then runs the dev build against the real production data directory (~/.cursor-byok-next) so it actually takes over the installed Cursor; on exit it asks whether to relaunch the packaged app.",
+      "type": "shell",
+      "command": "node",
+      "args": ["scripts/run-production-takeover.mjs"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build: built-in Magpie",
+      "detail": "Type-check the SDK/bundle and write crates/builtin-magpie/ui/dist/build-receipt.json; builtin-magpie/build.rs rejects a missing or stale bundle.",
+      "type": "shell",
+      "command": "node",
+      "args": [".github/scripts/builtin-magpie.mjs", "build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Package: macOS .app",
+      "detail": "Ad hoc signed Cursor-BYOK-Next.app (plus the updater archive) in apps/desktop/.nsh/out.",
+      "type": "shell",
+      "command": "nsh",
+      "args": [
+        "package",
+        "--target",
+        "macos",
+        "-o",
+        "${workspaceFolder}/apps/desktop/.nsh/out"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/apps/desktop",
+        "env": {
+          "CARGO_PROFILE_RUNNER_LTO": "false",
+          "CARGO_PROFILE_RUNNER_CODEGEN_UNITS": "16"
+        }
+      },
+      "dependsOn": "Build: built-in Magpie",
+      "dependsOrder": "sequence",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Package: macOS .app (cursor-capture)",
+      "detail": "Same package with the `cursor-capture` feature compiled in via a PATH cargo wrapper; apps/desktop/Cargo.toml is not edited. Output in apps/desktop/.nsh/out-cursorcapture.",
+      "type": "shell",
+      "command": "node",
+      "args": [".github/scripts/package-with-capture.mjs", "macos"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Open: packaged .app",
+      "detail": "Reveal the .app written by the package task in Finder.",
+      "type": "shell",
+      "command": "open",
+      "args": ["${workspaceFolder}/apps/desktop/.nsh/out"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Open: capture .app",
+      "detail": "Reveal the .app the capture package task wrote, in Finder.",
+      "type": "shell",
+      "command": "open",
+      "args": ["${workspaceFolder}/apps/desktop/.nsh/out-cursorcapture"],
+      "problemMatcher": []
+    }
+  ]
+}

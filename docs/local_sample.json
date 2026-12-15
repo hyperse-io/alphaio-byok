@@ -1,0 +1,973 @@
+[
+  {
+    "index": 0,
+    "kind": "run_ready",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 2759,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "run_ready": {
+        "resolved_model": {
+          "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+          "parameters": [
+            {
+              "id": "context",
+              "value": "356k"
+            },
+            {
+              "id": "reasoning",
+              "value": "high"
+            },
+            {
+              "id": "fast",
+              "value": "false"
+            }
+          ]
+        },
+        "supports_self_summary": true,
+        "routed_model_display_name": "Grok 4.6 · Grok",
+        "prompt_model_metadata": {
+          "vendor": "xai",
+          "prompt_version": "cursor-0226",
+          "agent_token_limit": 356000,
+          "persona": "auto",
+          "feature_flags": {
+            "enableReadToolNegativeOffset": {
+              "bool_value": true
+            },
+            "compactShellDescription": {
+              "bool_value": true
+            },
+            "summarizationGrowthGuard": {
+              "bool_value": true
+            },
+            "promptContextUsageTree": {
+              "bool_value": true
+            },
+            "dynamicToolProfile": {
+              "string_value": "final"
+            },
+            "localAgentMarkdownImages": {
+              "bool_value": true
+            }
+          },
+          "loop_nudge": {
+            "min_repetitions": 2,
+            "min_message_length": 10,
+            "inject_reminder": true
+          },
+          "enable_line_numbers": true,
+          "use_sparse_read_line_numbers": true,
+          "self_identity_name": "Cursor",
+          "agent_mode_configs": [
+            {
+              "mode_id": "agent",
+              "switch_mode_tool_config": {
+                "target_modes": [
+                  "plan",
+                  "agent"
+                ]
+              }
+            },
+            {
+              "mode_id": "chat"
+            },
+            {
+              "mode_id": "plan",
+              "switch_mode_tool_config": {
+                "target_modes": [
+                  "plan",
+                  "agent"
+                ]
+              }
+            },
+            {
+              "mode_id": "debug"
+            },
+            {
+              "mode_id": "triage"
+            },
+            {
+              "mode_id": "multitask"
+            }
+          ],
+          "use_new_plan_mode_prompts": false,
+          "ask_question_config": {
+            "tool_name": "AskQuestion"
+          },
+          "subagent_model_config": {
+            "force_policy": "none",
+            "models": [
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6-astra",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-astra",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-sol",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-sol",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-astra",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-sonnet-5-5",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-opus-5-5",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.7",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/deepseek-v4.1-flash-1017",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/kimi-k3.1-pro",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/glm-5.3",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "grok-4.7",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "grok-4.6",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "composer-2.5",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "claude-opus-5-5",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "gemini-4-neon",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "gpt-6.2-sol",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "gpt-5.6-sol",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "claude-fable-5-2",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "gpt-6.2-astra",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "claude-sonnet-5-5",
+                "advertised": true,
+                "valid": true
+              },
+              {
+                "slug": "muse-wonder-1.0",
+                "advertised": true,
+                "valid": true
+              }
+            ],
+            "overrides": [
+              {
+                "subagent_type": "explore",
+                "kind": "model",
+                "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash"
+              }
+            ],
+            "parent_requested_model_name": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
+          }
+        },
+        "summarization": {
+          "model": {
+            "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+            "parameters": [
+              {
+                "id": "context",
+                "value": "356k"
+              },
+              {
+                "id": "reasoning",
+                "value": "high"
+              },
+              {
+                "id": "fast",
+                "value": "false"
+              }
+            ]
+          },
+          "is_fallback_to_main_model": true,
+          "max_prompt_chars": 996800,
+          "background": {
+            "unused_tokens_threshold_to_start": 10000,
+            "unused_percent_tokens_threshold_to_start": 0.1,
+            "unused_tokens_threshold_to_persist": 10000,
+            "unused_percent_tokens_threshold_to_persist": 0.1,
+            "require_trigger_threshold_for_mid_loop_persist": true,
+            "discard_on_error": true
+          }
+        },
+        "non_file_rules": [
+          {
+            "name": "18841085",
+            "description": "使用中文输出结果",
+            "is_from_glob": true
+          }
+        ],
+        "accepts_client_heartbeat": true,
+        "accepts_aborted_finish": true,
+        "accepts_subagent_model_resolution": true,
+        "self_summary_flavor": "xai-compact",
+        "self_summary_include_transcript": true
+      }
+    }
+  },
+  {
+    "index": 1,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 96,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "invocation_id": {
+            "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 2,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 80,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "thinking_part": {
+            "text": "The user sent a greeting.",
+            "is_already_summarized": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 3,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 55,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "thinking_part": {
+            "is_final": true,
+            "is_already_summarized": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 4,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "你好"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 5,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "。"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 6,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "需要"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 7,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "我"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 8,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "帮"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 9,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "你"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 10,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 62,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "做什么"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 11,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "？"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 12,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "可以"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 13,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "是"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 14,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 60,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": " Cursor"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 15,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 54,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "-"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 16,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 55,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "BY"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 17,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 55,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "OK"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 18,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 54,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "-"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 19,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 57,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "Next"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 20,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 54,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": " "
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 21,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "的"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 22,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "移植"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 23,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "、"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 24,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "代码"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 25,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "、"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 26,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "文档"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 27,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "，"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 28,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 62,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "或其他"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 29,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 59,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "问题"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 30,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 56,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "text": "。"
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 31,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 53,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "text_part": {
+            "is_final": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 32,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 61,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "usage": {
+            "prompt_tokens": 17541,
+            "completion_tokens": 66,
+            "total_tokens": 17607
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 33,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 66,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "extended_usage": {
+            "input_tokens": 17541,
+            "output_tokens": 66,
+            "cache_read_tokens": 1152,
+            "max_tokens": 356000,
+            "reasoning_tokens": 39
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 34,
+    "kind": "invocation_response",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 1062,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_response": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es",
+        "response": {
+          "response_info": {
+            "id": "msg_ead1bbb4-37cc-48d8-88ae-83dea93dfe91",
+            "model": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+            "created_at": "1796284554062",
+            "messages": [
+              {
+                "id": "msg_ead1bbb4-37cc-48d8-88ae-83dea93dfe91",
+                "role": "INFERENCE_MESSAGE_ROLE_ASSISTANT",
+                "content": "你好。需要我帮你做什么？可以是 Cursor-BYOK-Next 的移植、代码、文档，或其他问题。",
+                "reasoning_parts": [
+                  {
+                    "text": "The user sent a greeting.",
+                    "model_name": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
+                  }
+                ],
+                "anthropic_native_content": "{\"provider_kind\":\"openai_responses\",\"value\":{\"items\":[{\"encrypted_content\":\"HTMJAYDwgcUCQHoJPTmB4Qe+Pq/T+FxFBylYM1cSRGYpcAWBFmwDF4tNB7YhHPSPQCQ8qmN81J+kk3hjaP8765TaJqQ6HUwcGyY+sVhontAsJtdhEg8qJ69M3Q2Z6nTy+8N9KGXjmdjtVryoI0V8Eu1UJEFNi7GaMApUwDMr+zLfttTtcYgImLAJscNuq3rVaQ96+F4aPzM5stR1kjOIQOxMU20xOXK2+oQCE3GI0hBnp4tb9KaSOodbC/sWLvLqx7Tpc5KpC7RWeGY20UhJWKSVmq3FKBZvUGWbF/1pgFQHMlgEPNUVWuh/eqAsG66tvtleKQ\",\"id\":\"rs_d449c1e1-24b7-937c-ba04-f4d24958aa3d\",\"status\":\"completed\",\"summary\":[{\"text\":\"The user sent a greeting.\",\"type\":\"summary_text\"}],\"type\":\"reasoning\"}]}}"
+              }
+            ],
+            "supports_self_summary": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "index": 35,
+    "kind": "invocation_end",
+    "messageType": "aiserver.v1.RunInferenceServerMessage",
+    "flags": "0x00",
+    "length": 47,
+    "compressed": false,
+    "endStream": false,
+    "message": {
+      "invocation_end": {
+        "invocation_id": "157e9e0a-bdf7-48a0-afdc-8007dc360573-0-49es"
+      }
+    }
+  },
+  {
+    "index": 36,
+    "kind": "end_stream",
+    "messageType": "connect.error.v1.EndStreamResponse",
+    "flags": "0x02",
+    "length": 2,
+    "compressed": false,
+    "endStream": true,
+    "message": {}
+  }
+]

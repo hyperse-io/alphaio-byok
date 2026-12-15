@@ -1,0 +1,252 @@
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to validate for a release
+        required: false
+        type: string
+        default: ""
+      skip_package:
+        description: Run all checks; the calling release builds its own packages
+        required: false
+        type: boolean
+        default: false
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # CI builds each crate once: no incremental state and no debug info.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  RUST_TOOLCHAIN: "1.100.0"
+  # One pin for CI: Cargo.toml's `nsh-*` versions, `.nsh/rust`'s crates
+  # and the app's `.nsh/types` all come from this CLI, and check-release.mjs
+  # refuses a mismatch with the Cargo dependencies.
+  NSH_VERSION: "0.9.0"
+
+jobs:
+  repository:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
+      package_matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Verify release configuration
+        run: node .github/scripts/check-release.mjs
+      - name: Install JS workspace dependencies
+        run: npm ci
+      - name: Verify generated desktop icons
+        run: npm run icons:check
+      - name: Test icon sync script
+        run: npm run icons:test
+      - name: Test release scripts
+        run: node --test .github/scripts/*.test.mjs
+      - name: Select CI scope
+        id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          SKIP_PACKAGE: ${{ inputs.skip_package }}
+        run: node .github/scripts/ci-plan.mjs
+      - name: Validate workflows
+        if: steps.plan.outputs.scope == 'full'
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck=""
+
+  rust:
+    name: Rust (${{ matrix.os }})
+    needs: repository
+    if: needs.repository.outputs.scope != 'docs'
+    strategy:
+      fail-fast: false
+      matrix:
+        # The desktop crate is `std` + tokio, with code under `cfg(windows)`
+        # and `cfg(unix)` that only compiles on its own platform; the CLI
+        # crates are portable. Clippy runs on all three, tests on Linux.
+        include:
+          - os: ubuntu-24.04
+            tests: true
+          - os: macos-15
+            tests: false
+          - os: windows-latest
+            tests: false
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Disable Windows Defender real-time monitoring
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try { Set-MpPreference -DisableRealtimeMonitoring $true } catch { Write-Host "Skipping Defender tweak: $_" }
+
+      # The vendored protoc binary and aws-lc-rs build C; Linux also needs
+      # a linker and `mold` for fast linking.
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake mold
+          echo "RUSTFLAGS=-C link-arg=-fuse-ld=mold" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          # One Rust version for every job: a new stable can add a clippy lint
+          # (assert_is_empty arrived in 1.100), so CI must not move on its own.
+          # Bump together with the fixes it needs.
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: rustfmt, clippy, rust-analyzer, rust-src
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: ". -> target"
+          shared-key: ci-rust-${{ runner.os }}-${{ runner.arch }}
+          cache-all-crates: false
+          save-if: ${{ github.ref == 'refs/heads/main' && !inputs.skip_package }}
+
+      # `nsh` builds `.nsh/rust` into `apps/desktop/target`, outside root `./target`.
+      - name: Compute nsh dependency hash
+        id: nsh-deps
+        shell: bash
+        run: echo "hash=$(node .github/scripts/nsh-deps-hash.mjs)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore nsh check cache
+        id: nsh-check-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/desktop/.nsh/rust
+            apps/desktop/target
+          key: nsh-check-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_TOOLCHAIN }}-${{ env.NSH_VERSION }}-${{ steps.nsh-deps.outputs.hash }}
+          restore-keys: |
+            nsh-check-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_TOOLCHAIN }}-${{ env.NSH_VERSION }}-
+
+      # Exact version: setup-nsh skips GitHub API resolution and restores the
+      # CLI from RUNNER_TOOL_CACHE / actions/cache instead of downloading it
+      # on every job. `nsh test` builds the crate in `.nsh/rust`, so the CLI
+      # must be on PATH before the app steps.
+      - uses: native-shell/setup-nsh@1c198b17b9d7af36855917cf8c1934652c70e54c # v1.0.0
+        with:
+          version: ${{ env.NSH_VERSION }}
+
+      - name: Check formatting
+        if: matrix.tests
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+      - name: Install deslop-please
+        run: cargo install --locked deslop-please --version 0.1.4
+
+      - name: Run deslop-please
+        run: deslop-please --all-features
+
+      # `nsh test` runs `nsh-app-cursor-byok-next`'s Rust unit tests alongside
+      # TSX tests, so skip it here to avoid running the suite twice.
+      - name: Run workspace tests
+        if: matrix.tests
+        run: cargo test --locked --workspace --all-targets --exclude nsh-app-cursor-byok-next
+
+      # The app's own checks on their own platform: `cargo check` of the crate
+      # with its platform code, then `tsc` against the declarations `nsh`
+      # generates from it. The generated `.nsh/` is not committed.
+      - name: Check the app
+        working-directory: apps/desktop
+        run: nsh check
+
+      - name: Build the app
+        working-directory: apps/desktop
+        run: nsh build
+
+      - name: Test the app
+        id: app-tests
+        if: matrix.tests
+        working-directory: apps/desktop
+        run: |
+          report="$RUNNER_TEMP/nsh-tests.xml"
+          status=0
+          nsh test --junit "$report" || status=$?
+          if [[ -s "$report" ]]; then echo 'reported=true' >> "$GITHUB_OUTPUT"; fi
+          exit "$status"
+
+      # A completed test run can fail an assertion after compiling the runner.
+      # Keep its pruned dependencies for a retry, never a partial build.
+      - name: Prune nsh check cache
+        id: prune
+        if: >-
+          !cancelled() && github.ref == 'refs/heads/main' && !inputs.skip_package &&
+          steps.nsh-check-cache.outputs.cache-hit != 'true' &&
+          (success() || steps.app-tests.outputs.reported == 'true')
+        run: node .github/scripts/clean-nsh-target.mjs apps/desktop/target
+
+      - name: Save nsh check cache
+        if: ${{ !cancelled() && steps.prune.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/desktop/.nsh/rust
+            apps/desktop/target
+          key: nsh-check-v2-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_TOOLCHAIN }}-${{ env.NSH_VERSION }}-${{ steps.nsh-deps.outputs.hash }}
+
+  # Only full builds can produce reusable packages. Release calls use checks
+  # scope regardless of the caller's event (push or workflow_dispatch).
+  package:
+    name: Package (${{ matrix.platform }})
+    if: needs.repository.outputs.scope == 'full' || needs.repository.outputs.scope == 'smoke'
+    needs: repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.repository.outputs.package_matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: ./.github/actions/package-desktop
+        with:
+          platform: ${{ matrix.platform }}
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          rust-target: ${{ matrix.rust_target }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          nsh-version: ${{ env.NSH_VERSION }}
+          out-dir: ${{ runner.temp }}/out
+          smoke: ${{ needs.repository.outputs.scope == 'smoke' }}
+
+      - name: Keep the package
+        if: needs.repository.outputs.scope == 'full' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          compression-level: 0
+          name: package-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/Cursor-BYOK-Next-*-${{ matrix.platform }}.*
+          retention-days: 7
+          if-no-files-found: error

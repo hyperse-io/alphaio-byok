@@ -1,0 +1,859 @@
+common:
+  cancel: Cancel
+  close: Close
+  retry: Retry
+  refresh: Refresh
+  remove: Remove
+  loading: Working…
+  back: Back
+  copy: Copy
+  copied: Copied
+  clipboardRefused: The system refused to write to the clipboard
+  show: Show
+  hide: Hide
+  browse: Browse
+  yes: Yes
+  no: No
+
+nav:
+  overview: Overview
+  calls: Calls
+  modelConfig: Models
+  settings: Settings
+  providers: Providers
+  systemSettings: System settings
+  systemSettingsUpdate: "%{label} (update %{version} available)"
+
+providers:
+  loading: Reading custom providers…
+  error:
+    status: Could not read custom providers
+  empty:
+    title: Add custom provider
+    body: Supports OpenAI Chat, OpenAI Responses, Anthropic, and Gemini protocols with multi-key rotation and model discovery.
+  add:
+    open: Add provider
+    title: Custom provider
+    submit: Add
+    detect: Detect APIs
+    detecting: Asking each API…
+    detectModel: optional model ID · blank picks from vendor list
+    detectEach: Each picked model
+    detectNeedModels: Pick models first, or type one and press Detect APIs.
+    useDetected: Use these
+    probeTitle: Protocol probe
+    probeHint: Sends a minimal streaming probe to measure first-token latency
+    probeModelLabel: Probe model
+    detectSummary: "%{ok} of %{total} protocols reachable"
+    systemOneHint: System One decision models are used only for Auto-Review classification, not chat.
+    icon:
+      get: Get icon
+      automatic: Automatic
+      automaticHint: The site's own icon, looked for from the base URL
+      letter: Letter icon
+      letterHint: The name's first letters on a coloured tile
+    modelsInputLabel: Model IDs
+    modelsPlaceholder: model ids, comma separated · e.g. gpt-5.5, claude-sonnet-5
+    modelsHint: Fetch from /models to pick interactively, or enter comma-separated model IDs (you can also add models later).
+    fetchModels: Fetch models
+    testNeedsUrl: Type a Base URL before testing a model.
+    fetchEmpty: The vendor's list is empty. Type the model ids instead.
+    fetchPicked: "%{n} of %{all} picked"
+    selectAll: Select all
+    selectNone: Deselect all
+    groupToggle: "Select all or none in %{group}"
+    statusIncomplete: Enter a name and Base URL to add
+    statusReadyNoKey: Ready to add · API keys can be added later
+    statusReady: Ready to add
+    discard:
+      title: Discard what you typed?
+      body: Closing loses these fields.
+      confirm: Discard
+  search:
+    placeholder: Search providers
+    empty: No matching providers
+  section:
+    disabled: "Disabled providers %{count}"
+  status:
+    disabled: Disabled
+  row:
+    modelCount: "%{count} models"
+    keyCount: "%{count} keys"
+    noKey: No API key
+    defaultKey: Default key
+  toggle: "Toggle %{name}"
+  protocol:
+    openaiChat: OpenAI compatible
+    openaiResponses: OpenAI Responses
+    anthropic: Anthropic compatible
+    gemini: Gemini GenerateContent
+    systemOne: System One (Decisions)
+    inherit: Use provider default
+  protocolShort:
+    openaiChat: Chat
+    openaiResponses: Responses
+    anthropic: Anthropic
+    gemini: Gemini
+    systemOne: System One
+  fields:
+    name: Name
+    namePlaceholder: e.g. My Relay
+    baseUrl: Base URL
+    baseUrlPlaceholder: https://…/v1
+    protocol: Default protocol
+    keyLabel: Key label (optional)
+    keyLabelPlaceholder: Primary key
+    apiKey: API key
+    apiKeyPlaceholder: paste an API key
+  detail:
+    title: Provider details
+    basicTitle: Basic settings
+    save: Save changes
+    saved: Saved
+    unsaved: Unsaved changes
+    delete: Delete provider
+    deleteTitle: "Delete %{name}?"
+    deleteBody: Permanently removes this provider, its saved API keys, and its configured models.
+    deleteConfirm: Delete provider
+  keys:
+    title: API keys
+    roundRobinHint: Multiple enabled keys rotate round-robin
+    add: Add key
+    empty: No API keys yet. Add at least one enabled key before models appear in Cursor.
+    toggle: "Toggle key %{label}"
+    remove: Remove
+    dialog:
+      title: Add API key
+      label: Label (optional)
+      labelPlaceholder: Backup key
+      secret: API key
+      secretPlaceholder: sk-...
+      confirm: Save key
+  group:
+    other: Other
+  models:
+    title: Models
+    summary: "%{enabled} / %{total} enabled"
+    fetch: Fetch models
+    fetching: Fetching…
+    addManual: Add model
+    empty: No models configured yet. Fetch from /models or add a model ID manually.
+    toggle: "Toggle model %{name}"
+    groupToggle: "Enable or disable every model in %{group}"
+    edit: Edit
+    remove: Remove
+    expand: "Show the other %{n}"
+    collapse: Collapse
+    menu:
+      test: Test this model
+      copy: Copy model ID
+      imageOn: Turn on image input
+      imageOff: Turn off image input
+      settings: Model settings…
+      remove: Remove model
+    test:
+      testing: Testing…
+      ok: "%{ms} ms"
+      failed: Failed
+    draft:
+      unsaved: Unsaved
+      discard: Discard changes
+      discardTitle: Discard unsaved changes?
+      discardBody: Model drafts and basic settings changes will be lost.
+      discardConfirm: Discard
+    settings:
+      open: Settings
+      title: Model settings
+      basic: Basic
+      name: Display name
+      id: Model ID
+      protocol: Protocol override
+      capabilities: Capabilities
+      contextWindow: Context window
+      maxOutput: Max output tokens
+      images: Supports image input
+      fast: Offer Fast tier
+      fastHint: Shows the Fast variant in the model picker
+      truncateCallId: Truncate tool call IDs
+      truncateCallIdHint: Cap outbound call_id at 64 characters for strict upstreams (leave off for thought_signature)
+      efforts: Reasoning levels
+      effort:
+        low: Low
+        medium: Medium
+        high: High
+        xhigh: Extra high
+        max: Max
+      price: Price
+      priceHint: US dollars per 1M tokens
+      priceInput: Input
+      priceOutput: Output
+      priceCacheRead: Cache read
+      priceCacheWrite: Cache write
+      priceCacheWrite1h: Cache write 1h
+      tierAbove: Above (input tokens)
+      addTier: Add long-context tier
+      removeTier: Remove price tier
+      systemPrompt: System prompt
+      systemPromptPlaceholder: Appended after Cursor's system prompt
+      headers: Request headers
+      headerName: Name
+      headerValue: Value
+      addHeader: Add header
+      removeHeader: Remove header
+      save: Save model
+      restore: Restore default
+      staged: Staged until the page saves
+    fetchDialog:
+      title: Fetch models from endpoint
+      search: Search model ID or name
+      empty: No matching models
+      added: Added
+      confirm: "Add selected (%{count})"
+      selectPrompt: Select at least one model first
+    editDialog:
+      addTitle: Add model
+      editTitle: Edit model
+      id: Model ID
+      idPlaceholder: gpt-5
+      displayName: Display name (optional)
+      displayNamePlaceholder: GPT-5
+      protocol: Protocol override
+      images: Supports images
+      maxOutputTokens: Max output tokens (optional)
+      maxOutputTokensPlaceholder: Unlimited
+      save: Save model
+  localMagpie:
+    badge: Local sync
+    readOnlyTag: Read-only sync
+    synced: Synced
+    syncing: Syncing…
+    syncNow: Sync now
+    notSyncedYet: Waiting to sync
+    errorShort: Sync error
+    configDir: Config directory
+    configDirPlaceholder: Leave blank to auto-detect ~/.config/magpie
+    cacheDir: Cache directory
+    cacheDirPlaceholder: Leave blank to auto-detect ~/.cache/magpie
+    browseConfigDir: Choose config directory
+    browseCacheDir: Choose cache directory
+    gatewayUrl: Local gateway URL
+    lastSynced: Last synced
+    modelsHint: Models are synced live into memory from local Magpie and cannot be edited, toggled, or removed.
+    empty: No models synced yet. Enable models in local Magpie first.
+    deleteBody: Removes the sync connection to local Magpie without changing Magpie's own files.
+
+language:
+  system: Follow system
+
+takeover:
+  status:
+    enabled: Taking over
+    disabled: Not taking over
+    degraded: Degraded
+    needsCa: CA setup needed
+    unknown: Status unknown
+  switch:
+    enable: Take over Cursor
+    disable: Stop taking over Cursor
+  error:
+    status: Could not read takeover state
+    copy: "Copy failed: %{message}"
+  dock:
+    title: "Cursor · %{status}"
+    open: "Cursor takeover: %{status}, view details"
+    missing: Local CA not initialized
+    untrusted: Waiting to trust local CA
+    invalid: Local CA invalid
+    degraded: Settings disagree, click to fix
+    error: Could not read status
+  banner:
+    missing: Configured providers cannot reach Cursor until the local CA is initialized.
+    untrusted: Trust the local CA in your system before taking over Cursor.
+    disabled: Turn on takeover before Cursor routes through the local proxy.
+  ca:
+    missing:
+      title: Initialize the local CA first
+      body: The CA stays on this Mac and lets the app read Cursor's HTTPS traffic safely.
+    initialize: Initialize CA
+    untrusted:
+      title: Trust the local CA in the system
+      body: Copy the command, run it in a terminal, enter your password, then refresh.
+    install: Install local CA…
+    refresh: Refresh
+    invalid:
+      title: The local CA is invalid
+      body: The certificate or key is incomplete, mismatched, or expired. Check the CA files before initializing again.
+    recheck: Check again
+  ready:
+    enabled: Cursor takeover is active
+    disabled: The local CA is ready
+    body:
+      enabled: Cursor is connecting through the local proxy.
+      disabled: Turn on takeover before Cursor uses the local proxy.
+      degraded: The proxy and Cursor's settings disagree. Refresh, or turn takeover off and on again.
+  dialog:
+    detail:
+      title: Cursor takeover
+      status: Takeover status
+      proxy: Local proxy
+      portLabel: Proxy port
+      portAuto: "Automatic (now %{port})"
+      portAutoUnbound: Automatic
+      portReuse: Reuse last port
+      portFixed: "Fixed port %{port}"
+      changePort: Settings
+    disable:
+      title: Stop taking over Cursor?
+      body: This removes the proxy settings this app wrote. Other proxy settings stay as they are.
+      confirm: Stop takeover
+    ca:
+      title: Install the local CA
+      body: Trusting the certificate needs an administrator password. The app only copies the command; it never runs it.
+      confirm: Copy command
+      hint: Paste the command into a terminal, then come back and refresh this page.
+      copied: Command copied
+  cli:
+    title: Native Grok CLI (grokk)
+    installed: Installed
+    uninstalled: Not installed
+    install: Install grokk command
+    uninstall: Uninstall grokk command
+    body:
+      installed: "Registered grokk in %{rcPath}. Run grokk in new terminals (original grok stays untouched)."
+      uninstalled: "Registers a managed grokk launcher in %{rcPath} that starts native grok through the local proxy and HTTP/1.1 mode without modifying grok."
+      manual: Automatic grokk registration is not supported on this platform. Copy the command below to run grok through the local proxy.
+    directOverride: Found a base_url override in ~/.grok/config.toml; direct models will bypass the local proxy.
+    copySource: Copy activate command
+    copyEnv: Copy run command
+
+calls:
+  error:
+    status: Could not read call records
+    detail: Could not read the call details
+  loading: Reading call records…
+  empty: No call records yet. Each call appears here once Cursor makes model requests through this app.
+  view: View details
+  viewNamed: View details for %{name}
+  none: —
+  status:
+    running: Running
+    completed: Completed
+    error: Failed
+    cancelled: Cancelled
+  columns:
+    status: Status
+    model: Model
+    http: HTTP
+    duration: Duration
+    input: Input
+    output: Output
+    total: Total
+  filter:
+    label: Filter call status
+    all: All
+    running: Running
+    completed: Completed
+    issue: Issues
+    search: Search model, provider, or HTTP status
+    empty: No call records match the current filter.
+    reset: Reset filter
+    count: "%{shown} / %{total}"
+  summary:
+    calls: Calls
+    running: "%{count} running"
+    successRate: "%{rate} ok"
+    avgDuration: Avg duration
+    avgTtft: "TTFT %{value}"
+    tokens: Total tokens
+    ioTokens: "In %{input} · Out %{output}"
+    cacheHit: Cache hit
+    cacheRead: "Read %{tokens}"
+    cost: Est. cost
+  row:
+    cache: "Cache %{rate}"
+    ttft: "TTFT %{value}"
+  detail:
+    title: Call details
+    missing: This call was not found.
+    requestTruncated: The request exceeded 1 MiB, so its body was not stored. Byte counts still reflect the actual request.
+    responseTruncated: The response exceeded 1 MiB. Only complete chunks within the first 1 MiB were stored; byte counts still reflect the actual response.
+    request: Request
+    response: Response stream
+    noRequest: The request was not recorded. Turn on detailed recording and try again.
+    noResponse: The response was not recorded. Turn on detailed recording and try again.
+    bytes: "%{count} bytes"
+    chunks: "%{count} chunks · %{bytes} bytes"
+    fields:
+      callId: Call ID
+      runId: Run ID
+      conversationId: Conversation ID
+      index: Call index
+      modelHash: Model Hash
+      providerType: Provider type
+      providerUrl: Provider URL
+      requestType: Request type
+      requestUrl: Request URL
+      modelId: Model ID
+      displayName: Display name
+      reasoning: Reasoning
+      fast: Fast
+      status: Status
+      finish: Finish reason
+      http: HTTP status
+      created: Created
+      duration: Duration
+      responseHeaders: Response headers
+      ttfr: TTFR
+      ttft: TTFT
+      input: Input tokens
+      output: Output tokens
+      total: Total tokens
+      cacheRead: Cache-read tokens
+      cacheWrite: Cache-write tokens
+      estimatedCost: Estimated cost
+      reasoningTokens: Reasoning tokens
+      messages: Messages
+      tools: Tools
+      requestBytes: Request bytes
+      responseBytes: Response bytes
+      responseChunks: Network chunks
+      detailed: Detailed
+      errorKind: Error kind
+      errorMessage: Error message
+      headers: Request headers
+      body: Request body
+
+overview:
+  loading: Summarizing usage…
+  error:
+    status: Could not read usage
+  empty:
+    chart: No token usage in this range.
+  range:
+    label: Overview range
+    hour: Last hour
+    today: Today
+    tenMinutes: Last 10 minutes
+    week: Last week
+    month: Last month
+    custom: Custom
+    customCount: "Custom · %{count}"
+    selectedModels: "%{count} models"
+    clearModels: Clear filter
+    fourHours: Last 4 hours
+    twentyFourHours: Last 24 hours
+    start: Start
+    end: End
+    startPlaceholder: e.g. 2026-08-23 09:00, 1 hour ago
+    endPlaceholder: e.g. now, 2026-08-23 18:00
+    invalid: Enter valid start and end times with start before end.
+    apply: Apply
+    models: Models
+    modelsEmpty: No models to filter yet.
+    groupToggle: Select or clear %{group}
+  chart:
+    title: Token usage
+    total: Total
+    average: "Avg %{tokens}"
+    input: Input (uncached)
+    cacheRead: Cache read
+    cacheWrite: Cache write
+    output: Output
+    saturday: Sat
+    sunday: Sun
+  metrics:
+    title: Call stats
+    cacheHit: Cache hit rate
+    cacheHitRate: Cache hit rate %{rate}
+    calls: LLM calls
+    tokens: Tokens
+    cost: Estimated value
+    noData: No data
+    successFailed: "%{successful} ok / %{failed} failed"
+    prompt: "Prompt %{tokens}"
+    cacheCost: "Cache %{cost}"
+    explain: About %{name}
+  calendar:
+    title: Token usage over the past year
+    tokens: "%{date} · %{tokens} tokens"
+    tooltipTokens: "Tokens: %{tokens}"
+    less: Less
+    more: More
+    months:
+      m1: Jan
+      m2: Feb
+      m3: Mar
+      m4: Apr
+      m5: May
+      m6: Jun
+      m7: Jul
+      m8: Aug
+      m9: Sep
+      m10: Oct
+      m11: Nov
+      m12: Dec
+  tooltip:
+    cacheCurrent: "Now: %{rate}"
+    cacheFormula: "Formula: cache read / (cache read + uncached input)"
+    cacheModes: "Default %{defaultRate} / including writes %{reuseRate}"
+    callsIntro: Finished LLM calls only. In-flight calls are omitted.
+    callsTotal: "Total: %{count}"
+    callsSuccess: "Succeeded: %{count}"
+    callsFailed: "Failed: %{count}"
+    callsSuccessRate: "Success rate: %{rate}"
+    tokensIntro: Total tokens include the prompt and the model output.
+    tokensTotal: "Total: %{tokens}"
+    tokensPrompt: "Prompt: %{tokens}"
+    tokensOutput: "Output: %{tokens}"
+    tokensInput: "Uncached input: %{tokens}"
+    tokensCacheRead: "Cache read: %{tokens}"
+    tokensCacheWrite: "Cache write: %{tokens}"
+    tokensCacheNote: Cache read and write are included in prompt tokens.
+    costIntro: Estimated from the default token prices.
+    costStrategy: "Cache mode: default (%{rate})"
+    costInput: "Input: %{tokens} × $%{price}/1M = %{cost}"
+    costOutput: "Output: %{tokens} × $%{price}/1M = %{cost}"
+    costCacheRead: "Cache read: %{tokens} × $%{price}/1M = %{cost}"
+    costCacheWrite: "Cache write: %{tokens} × $%{price}/1M = %{cost}"
+    costTotal: "Total: %{cost}"
+
+tray:
+  open: Open Cursor-BYOK-Next
+  tooltipUpdate: "Cursor-BYOK-Next — Update %{version} available"
+  updateAvailable: "Update available (v%{version})…"
+settings:
+  categories:
+    label: Settings categories
+    all: All
+    general: General
+    models: Models
+    tools: Tools
+    cli: CLI
+    network: Network & data
+    about: About
+  port:
+    title: Proxy port
+    field: Local port
+    description: The local proxy port Cursor connects to. Use 0 to let the system pick, or leave it empty to keep reusing the last port; it applies the next time takeover starts.
+    save: Save port
+    saved: Port saved. It applies the next time takeover starts.
+    current: "Now: %{port}"
+    unbound: not bound
+    invalid: Enter a whole number from 0 to 65535
+  debug:
+    title: Debug
+    capture_enabled: Capture upstream traffic
+    capture_enabled_hint: Record outbound requests to api2.cursor.sh in a local database
+    open_debugger: Open debugger
+    open_debugger_unavailable: The debugger isn't ready yet. Make sure capture is on and the local service is running
+    clear_captures: Clear captures
+    clear_captures_confirm: Clear all recorded requests?
+  calls:
+    title: Call records
+    count: "%{calls} calls · %{requests} requests · %{chunks} response chunks"
+    detailed: Detailed recording
+    detailedHint: Stores redacted requests and raw responses up to 1 MiB each. In-flight calls keep their original setting.
+    retention: The latest 1000 calls are retained.
+    cleanup: Clean up stored content
+    clearDetails: Clear details
+    clearAll: Clear all
+    degraded: Call records may be incomplete. Try again shortly.
+  models:
+    title: Model picker
+    defaultContext: Default context size
+    defaultContextHint: The context size Cursor preselects for local models; a new chat starts at this preset and can still change it in the picker.
+    hideOfficial: Hide official models
+    hideOfficialHint: When on, Cursor's model picker lists only this app's configured models and hides Auto. Takes effect the next time the picker opens. The picker is empty if no custom models are configured.
+  reasoningEffort:
+    label: Reasoning effort
+    default: Default
+    inlineDefault: "Effort: Default"
+    inlineOption: "Effort: %{level}"
+  autoReview:
+    title: Auto-Review
+    model: Classifier model
+    modelHint: Uses the selected custom model to classify Auto-Review tool calls locally, or forwards classification upstream when Off. Supports lightweight chat models and System One decision models (such as Jev and pplx-decider).
+    off: Off (forward upstream)
+    unavailable: unavailable
+    missingNotice: The saved Auto-Review model is disabled or has no enabled key. Tool calls fail closed until you choose another model or turn Auto-Review off.
+    emptyHint: No callable models are configured yet. Enable a provider, key, and model in Providers first.
+  commitMessage:
+    title: Commit Message
+    model: Generator model
+    modelHint: Uses the selected custom model to generate Git commit messages locally (SCM sparkle, Diff Review commit, or PR creation), or forwards upstream when Off. Fast chat models are recommended.
+    off: Off (forward upstream)
+    unavailable: unavailable
+    missingNotice: The saved commit message model is disabled or has no enabled key. Commit message generation will fail until you choose another model or turn it off.
+    emptyHint: No callable chat models are configured yet. Enable a provider, key, and model in Providers first.
+  webTools:
+    title: Web tools
+    configure: Configure…
+    dialogTitle: Configure Web Tools
+    save: Save
+    saved: Web tools settings saved.
+    clearKey: Clear key
+    keyCleared: Saved key will be cleared on save
+    mode:
+      local: Local
+      upstream: Forward upstream
+    tabs:
+      search: Search (WebSearch)
+      fetch: Fetch (WebFetch)
+    search:
+      title: Web search (WebSearch)
+      summaryUpstream: Forwarded upstream to Cursor.
+      summaryLocal: "Local · %{providers}"
+      parallelTag: Parallel
+      maxResults: up to %{count} results
+      byokFollowTurn: Follow current turn model
+      byokModelLabel: BYOK model
+      parallel: Parallel search
+      parallelHint: Query all enabled search providers concurrently and deduplicate results.
+      maxResultsLabel: Max results
+      apiKeyLabel: API Key
+      apiKeyPlaceholder: Enter API key
+      apiKeySavedPlaceholder: "Saved (%{masked}), leave blank to keep"
+      baseUrlLabel: Base URL (optional)
+      baseUrlPlaceholder: https://api.firecrawl.dev
+      andiBaseUrlPlaceholder: https://api.andiai.com
+      grokBaseUrlPlaceholder: https://api.x.ai
+      grokProtocolLabel: API protocol
+      grokProtocolResponses: xAI Responses
+      grokProtocolChat: Compatible Chat
+      grokModelLabel: Model (optional)
+      grokModelPlaceholder: grok-4-1-fast
+      grokXSearchLabel: Also search X (Twitter)
+      grokXSearchHint: Enable x_search alongside web_search on xAI Responses
+      providers:
+        byokModel:
+          name: BYOK model native search
+          hint: Run search through a BYOK model with built-in web search (Responses / Anthropic / compatible)
+        duckduckgo:
+          name: DuckDuckGo
+          hint: Free, no API key required; default fallback
+        andi:
+          name: Andi Search
+          hint: AI search (andisearch.com / api.andiai.com) · API key required, custom Base URL supported
+        grok:
+          name: Grok
+          hint: Supports xAI Responses (web_search / x_search) and OpenAI-compatible Chat APIs (e.g. grok2api)
+        exa:
+          name: Exa
+          hint: Semantic search · API key required
+        tavily:
+          name: Tavily
+          hint: LLM-optimized search · API key required
+        brave:
+          name: Brave Search
+          hint: Independent web index · API key required
+        jina:
+          name: Jina Search
+          hint: Search and content extraction · optional API key
+        firecrawl:
+          name: Firecrawl
+          hint: Scrape + search · supports custom Base URL
+    fetch:
+      title: Web fetch (WebFetch)
+      summaryUpstream: Forwarded upstream to Cursor.
+      summaryLocal: "Local · %{provider}"
+      providerLabel: Fetch backend
+      providers:
+        builtin:
+          name: Built-in (HTML → Markdown)
+          hint: Fetches directly and converts HTML to Markdown, blocks localhost/private IPs, 5-min cache
+        andi:
+          name: Andi Fetch
+          hint: Extracts LLM-ready Markdown via Andi /api/v1/fetch; API key required, custom Base URL supported
+        jina:
+          name: Jina Reader
+          hint: Renders pages via r.jina.ai; optional API key
+        firecrawl:
+          name: Firecrawl Scrape
+          hint: Uses Firecrawl /v1/scrape; supports custom Base URL
+  imageGen:
+    title: Image generation
+    rowTitle: Image generation (GenerateImage)
+    configure: Configure…
+    dialogTitle: Configure Image Generation
+    save: Save
+    saved: Image generation settings saved.
+    clearKey: Clear key
+    keyCleared: Saved key will be cleared on save
+    mode:
+      upstream: Forward upstream
+      local: Local
+    summaryUpstream: Forwarded upstream to Cursor.
+    summaryLocal: "Local · %{protocol} · %{model} · %{source}"
+    protocolLabel: Protocol
+    protocols:
+      openaiImages:
+        name: OpenAI Images
+        hint: Calls /images/generations and /images/edits (gpt-image-1, dall-e-3, grok-imagine-image, compatible proxies)
+      gemini:
+        name: Gemini Native (IMAGE modality)
+        hint: Calls :generateContent (gemini-2.5-flash-image, Nano Banana, reference images & aspect ratio)
+    sourceLabel: Credentials
+    source:
+      provider: Reuse existing provider
+      custom: Custom endpoint & key
+      providerUnset: No provider selected
+      customOfficial: Default official endpoint
+    providerLabel: Provider
+    providerPlaceholder: Choose an enabled provider…
+    apiKeyLabel: API Key
+    apiKeyPlaceholder: Enter API key
+    apiKeySavedPlaceholder: "Saved (%{masked}), leave blank to keep"
+    baseUrlLabel: Base URL (optional)
+    openaiBaseUrlPlaceholder: https://api.openai.com
+    geminiBaseUrlPlaceholder: https://generativelanguage.googleapis.com
+    modelLabel: Model (optional)
+    magpieQuickTitle: Magpie image model
+    magpieQuickHint: Quickly pick an enabled image model from Local Magpie (automatically switches to local OpenAI Images).
+    magpieQuickPlaceholder: Choose a Magpie image model…
+    magpieQuickCustom: Using another configuration
+    magpieQuickDialogLabel: Quick-pick a Magpie image model
+    warnings:
+      noProvider: No provider selected. Open Configure to pick an enabled provider or switch to a custom endpoint.
+      providerUnavailable: The selected provider is disabled, missing enabled keys, or no longer exists.
+      noApiKey: An API key is required for the default official endpoint unless a custom Base URL is set.
+  askQuestion:
+    title: AskQuestion
+    summaryOff: Off
+    summaryModes: "Enabled: %{modes}"
+    advanced: Advanced options
+    advancedSummary: "Guidance: %{guidance} · Guardrails %{enabled}/%{total}"
+    modes: Enabled modes
+    modesHint: Modes that advertise the AskQuestion interactive prompt; when Plan is off, clarifying questions are asked inline instead.
+    modeNames:
+      agent: Agent
+      plan: Plan
+      chat: Ask
+      debug: Debug
+      triage: Triage
+      multitask: Multitask
+    guidance: Prompt guidance
+    guidanceHint: Controls how strongly the system prompt encourages using AskQuestion.
+    guidanceOptions:
+      off: Off
+      decisions: Decisions only
+      full: Full
+    antiToolDescription: Strict tool description
+    antiToolDescriptionHint: Use the restrained tool description that requires context discovery first and reserves AskQuestion for consequential user decisions.
+    antiUserRule: Anti-overuse user rule
+    antiUserRuleHint: Append a user rule forbidding AskQuestion for routine confirmations or minor details.
+    antiSystemReminder: Anti-overuse system reminder
+    antiSystemReminderHint: Reinforce the anti-overuse rule in system reminders to curb frequent prompts.
+    autoRejectFirst: Auto-reject first call
+    autoRejectFirstHint: Automatically reject the first AskQuestion call in a turn on the client as a hard guardrail against premature questions.
+    cacheConfirm:
+      title: Rebuild prompt cache?
+      body: This changes the tool or system prefix for existing conversations. It takes effect on the next turn (RunReady) and rebuilds prompt cache once; in-flight runs are unaffected.
+      confirm: Apply change
+  subagent:
+    title: Subagents (Task)
+    mode: Execution mode
+    modeHintSync: "Sync blocking: hides and strips run_in_background so subagents finish inline before returning (next turn)."
+    modeHintAsync: "Async background: defaults subagents to run in the background with completion notifications (next turn)."
+    sync: Sync blocking
+    async: Async background
+  grokCli:
+    title: Grok CLI side calls
+    detail: Applies on next grokk launch
+    promptSuggestions: Next-prompt suggestions
+    promptSuggestionsHint: Predicts the next prompt as ghost text after each turn (GROK_PROMPT_SUGGESTIONS). Turn off to skip this extra call.
+    promptSuggestionsModel: Suggestion model
+    promptSuggestionsModelHint: Model used for next-prompt suggestions (GROK_PROMPT_SUGGESTIONS_MODEL). Defaults to the session model.
+    turnSummary: Turn summary
+    turnSummaryHint: Generates a short summary after each turn for session lists (GROK_TURN_SUMMARY). Turn off to skip this extra call.
+    titleRefresh: Auto-refresh session title
+    titleRefreshHint: Regenerates the session title after early turns based on full context (GROK_TITLE_REFRESH).
+    sessionRecap: Session recap
+    sessionRecapHint: Generates a brief recap when returning to a session (GROK_SESSION_RECAP).
+    sessionSummaryModel: Title & summary model
+    sessionSummaryModelHint: Model used for first-turn title, title refresh, turn summaries, and recaps (GROK_SESSION_SUMMARY_MODEL). Still used for the first-turn title even when the toggles above are off.
+    followSession: Follow session model
+    unavailable: unavailable
+    missingNotice: The saved model is disabled or has no enabled key. Side calls will fail until you pick another model or switch back to Follow session model.
+    emptyHint: No callable chat models are configured yet. Enable a provider, key, and model in Providers first.
+  startup:
+    title: Startup & window
+  interface:
+    title: Interface
+  autostart:
+    title: Launch at login
+    description: Automatically start Cursor-BYOK-Next when you log in.
+    devDescription: Launch at login is only available in packaged builds (currently running in development mode).
+    approvalHint: Login item was registered, but the system has not enabled it yet. Allow Cursor-BYOK-Next in your system's Login Items or Startup Apps settings.
+  silentStart:
+    title: Silent launch
+    description: Start hidden in the system tray without showing the main window.
+  dock:
+    title: Show in Dock
+    description: Turning this off hides the Dock icon. Reopen the window from the menu bar icon. The choice is restored at launch.
+  storage:
+    clearedDetails: Detailed records cleared.
+    clearedAll: Every call record cleared.
+  appearance:
+    title: Appearance
+    description: Follow the system, or always use light or dark.
+    system: System
+    light: Light
+    dark: Dark
+  language:
+    title: Display language
+    description: Follows the operating system by default; an unsupported system language uses English.
+    field: Language
+  font:
+    title: Interface font
+    description: Uses refined Windows system font fallbacks by default; Enhanced downloads and caches Noto Sans SC (~17 MB) on demand for balanced Latin/CJK weights and smoother strokes.
+    system: System
+    enhanced: Enhanced
+    downloading: Downloading and caching Noto Sans SC…
+    cached: "Cached Noto Sans SC (%{size})"
+    clearCache: Clear cache
+    downloadFailed: "Could not download enhanced font: %{message}"
+  about:
+    title: About
+    dataDir: App data directory
+    copy: Copy path
+    copied: Data directory copied
+    body: Cursor-BYOK-Next runs only on this machine and collects no usage data.
+  updates:
+    title: Updates
+    description: Release archives and the signed update manifest come from this project's GitHub releases.
+    current: Version %{version}
+    check: Check for updates
+    checking: Checking…
+    autoCheckTitle: Automatic update checks
+    autoCheckDescription: Check for new releases at launch and every 6 hours in the background, showing a dot when one is found.
+    upToDate: You're on the latest version.
+    available: "Version %{version} is available."
+    notes: What changed
+    dialogTitle: Update to v%{version}
+    dialogSince: What's new since %{version}
+    later: Later
+    viewNotes: What's new
+    emptyNotes: This release has no notes.
+    install: Restart to update
+    preparing: Connecting to download…
+    downloadingTitle: Downloading update…
+    downloadingShort: Downloading…
+    downloadingPercent: "Downloading %{percent}%"
+    downloading: "Downloading… %{received} / %{total}"
+    restarting: Restarting…
+    ready: Restarting to install the update.
+    unavailable: This copy cannot replace itself. Download it from the release page.
+    open: Open release page
+    failed: "Update check failed: %{message}"
+    installFailed: "Update download failed: %{message}"
+    failedShort: Check failed
+    shell: This brings a newer runtime and app shell; your code is current.
+  dialog:
+    details:
+      title: Clear request and response details?
+      body: Deletes stored request and response payloads. Call summaries and token usage stay.
+      confirm: Delete details
+    all:
+      title: Clear every call record?
+      body: Deletes every call summary, request, and response this app saved. Official Cursor records are not stored here.
+      confirm: Delete all records
