@@ -1,10 +1,21 @@
-.DS_Store
-target
-# nsh build output (root .nsh/; apps/desktop/.gitignore covers the nested one)
-.nsh/
+# Rust
+/target/
+**/target/
+Cargo.lock.bak
+
+# NSH build output
+.nsh/out/
+.nsh/types/
+.nsh/rust/
+.nsh/*.log
+
+# Node
 node_modules/
-crates/builtin-magpie/ui/dist/
-protocols/.*.tmp.*
-# Per-machine editor setup: the folder list and settings reference paths
-# that only exist on one machine.
-*.code-workspace
+.npm-global/
+
+# macOS
+.DS_Store
+*.app
+
+# Local data
+*.log
