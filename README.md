@@ -43,7 +43,7 @@ Grok Build ──HTTPS──> api2.cursor.sh
 
 ## 安装
 
-从 [Releases](https://github.com/hyperce-io/alphaio-byok/releases/latest) 下载对应平台压缩包，解压后打开 **AlphaIO BYOK**。发布版无需安装 Rust 或 NSH。
+从 [Releases](https://github.com/hyperse-io/alphaio-byok/releases/latest) 下载对应平台压缩包，解压后打开 **AlphaIO BYOK**。发布版无需安装 Rust 或 NSH。
 
 - **macOS 14+**：Apple 芯片选 `macos-aarch64`，Intel 芯片选 `macos-x86_64`。应用采用 ad hoc 签名、未经 Apple 公证，首次打开时 Gatekeeper 可能要求确认。
 - **Windows 10 1809+**：选 `windows-x86_64`。
