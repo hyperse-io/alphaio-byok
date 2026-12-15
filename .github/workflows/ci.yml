@@ -165,11 +165,11 @@ jobs:
       - name: Run deslop-please
         run: deslop-please --all-features
 
-      # `nsh test` runs `nsh-app-cursor-byok-next`'s Rust unit tests alongside
+      # `nsh test` runs `nsh-app-alphaio-byok`'s Rust unit tests alongside
       # TSX tests, so skip it here to avoid running the suite twice.
       - name: Run workspace tests
         if: matrix.tests
-        run: cargo test --locked --workspace --all-targets --exclude nsh-app-cursor-byok-next
+        run: cargo test --locked --workspace --all-targets --exclude nsh-app-alphaio-byok
 
       # The app's own checks on their own platform: `cargo check` of the crate
       # with its platform code, then `tsc` against the declarations `nsh`
@@ -247,6 +247,6 @@ jobs:
         with:
           compression-level: 0
           name: package-${{ matrix.platform }}
-          path: ${{ runner.temp }}/out/Cursor-BYOK-Next-*-${{ matrix.platform }}.*
+          path: ${{ runner.temp }}/out/AlphaIO-BYOK-*-${{ matrix.platform }}.*
           retention-days: 7
           if-no-files-found: error

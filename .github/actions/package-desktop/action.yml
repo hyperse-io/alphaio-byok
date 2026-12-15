@@ -1,5 +1,5 @@
 name: Package desktop app
-description: Package Cursor-BYOK-Next for a single target platform with NSH build caching
+description: Package AlphaIO BYOK for a single target platform with NSH build caching
 
 inputs:
   platform:
@@ -114,7 +114,7 @@ runs:
             exit 1
             ;;
         esac
-        matches=("${out_glob}"/Cursor-BYOK-Next-*-"${PLATFORM}"."${ext}")
+        matches=("${out_glob}"/AlphaIO-BYOK-*-"${PLATFORM}"."${ext}")
         if [[ "${#matches[@]}" -ne 1 ]]; then
           echo "Expected exactly one updater archive for ${PLATFORM} in ${OUT_DIR}; found ${#matches[@]}" >&2
           ls -la "${out_glob}" || true

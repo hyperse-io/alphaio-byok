@@ -9,9 +9,9 @@ import { pathToFileURL } from "node:url";
 const PROFILE_DIRS = new Set(["deps", "build", ".fingerprint"]);
 
 const OWN_CRATE_PREFIXES = [
-  "nsh_app_cursor_byok_next",
-  "nsh_app_nsh_app_cursor_byok_next",
-  "app_nsh_app_cursor_byok_next",
+  "nsh_app_alphaio_byok",
+  "nsh_app_nsh_app_alphaio_byok",
+  "app_nsh_app_alphaio_byok",
   "cursor_capture",
   "cursor_protocol_extractor",
 ];

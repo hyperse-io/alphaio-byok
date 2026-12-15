@@ -33,7 +33,7 @@ test("prunes workspace/generated artifacts and keeps external dependency caches"
     for (const profile of profiles) {
       // Non-artifact entries inside a profile directory must be deleted.
       touch(join(profile, ".cargo-lock"));
-      touch(join(profile, "nsh-app-nsh-app-cursor-byok-next-macos-app"));
+      touch(join(profile, "nsh-app-nsh-app-alphaio-byok-macos-app"));
       touch(join(profile, "app.d"));
       touch(join(profile, "app.pdb"));
       touch(join(profile, "incremental", "item", "dep.bin"));
@@ -41,13 +41,13 @@ test("prunes workspace/generated artifacts and keeps external dependency caches"
 
       // Own workspace & generated wrapper crates must be deleted across deps/build/.fingerprint.
       for (const sub of ["deps", "build", ".fingerprint"]) {
-        touch(join(profile, sub, "nsh_app_cursor_byok_next-abc123.rlib"));
-        touch(join(profile, sub, "libnsh_app_cursor_byok_next-abc123.rmeta"));
-        touch(join(profile, sub, "nsh-app-nsh-app-cursor-byok-next-linux-app-def456"));
-        touch(join(profile, sub, "app_nsh_app_cursor_byok_next-123456.d"));
+        touch(join(profile, sub, "nsh_app_alphaio_byok-abc123.rlib"));
+        touch(join(profile, sub, "libnsh_app_alphaio_byok-abc123.rmeta"));
+        touch(join(profile, sub, "nsh-app-nsh-app-alphaio-byok-linux-app-def456"));
+        touch(join(profile, sub, "app_nsh_app_alphaio_byok-123456.d"));
         touch(join(profile, sub, "cursor_capture-999.rlib"));
         touch(join(profile, sub, "cursor-protocol-extractor-888"));
-        touch(join(profile, sub, "nsh_app_cursor_byok_next.d"));
+        touch(join(profile, sub, "nsh_app_alphaio_byok.d"));
       }
       touch(join(profile, "deps", "tokio-12345.pdb"));
       touch(join(profile, "build", "nsh_core", "aaaa1111", "out", "nsh_core.rlib"));
@@ -74,19 +74,19 @@ test("prunes workspace/generated artifacts and keeps external dependency caches"
       assert.equal(existsSync(join(profile, "incremental")), false);
       assert.equal(existsSync(join(profile, "examples")), false);
       assert.equal(existsSync(join(profile, ".cargo-lock")), false);
-      assert.equal(existsSync(join(profile, "nsh-app-nsh-app-cursor-byok-next-macos-app")), false);
+      assert.equal(existsSync(join(profile, "nsh-app-nsh-app-alphaio-byok-macos-app")), false);
       assert.equal(existsSync(join(profile, "deps", "tokio-12345.pdb")), false);
       assert.equal(existsSync(join(profile, "build", "nsh_core", "aaaa1111", "out", "nsh_core.pdb")), false);
       assert.equal(existsSync(join(profile, "build", "nsh_core", "aaaa1111", "out", "nsh_core.rlib")), true);
 
       for (const sub of ["deps", "build", ".fingerprint"]) {
-        assert.equal(existsSync(join(profile, sub, "nsh_app_cursor_byok_next-abc123.rlib")), false);
-        assert.equal(existsSync(join(profile, sub, "libnsh_app_cursor_byok_next-abc123.rmeta")), false);
-        assert.equal(existsSync(join(profile, sub, "nsh-app-nsh-app-cursor-byok-next-linux-app-def456")), false);
-        assert.equal(existsSync(join(profile, sub, "app_nsh_app_cursor_byok_next-123456.d")), false);
+        assert.equal(existsSync(join(profile, sub, "nsh_app_alphaio_byok-abc123.rlib")), false);
+        assert.equal(existsSync(join(profile, sub, "libnsh_app_alphaio_byok-abc123.rmeta")), false);
+        assert.equal(existsSync(join(profile, sub, "nsh-app-nsh-app-alphaio-byok-linux-app-def456")), false);
+        assert.equal(existsSync(join(profile, sub, "app_nsh_app_alphaio_byok-123456.d")), false);
         assert.equal(existsSync(join(profile, sub, "cursor_capture-999.rlib")), false);
         assert.equal(existsSync(join(profile, sub, "cursor-protocol-extractor-888")), false);
-        assert.equal(existsSync(join(profile, sub, "nsh_app_cursor_byok_next.d")), false);
+        assert.equal(existsSync(join(profile, sub, "nsh_app_alphaio_byok.d")), false);
 
         assert.equal(existsSync(join(profile, sub, "nsh_core-aaaa1111.rlib")), true);
         assert.equal(existsSync(join(profile, sub, "libnsh_macos_app-bbbb2222.rmeta")), true);

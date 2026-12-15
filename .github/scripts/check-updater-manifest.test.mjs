@@ -7,7 +7,7 @@ import {
   verifyUpdaterManifest,
 } from "./check-updater-manifest.mjs";
 
-const app = { name: "Cursor-BYOK-Next", id: "dev.cursorbyoknext.app", version: "1.2.3" };
+const app = { name: "AlphaIO BYOK", id: "io.alphaio.byok", version: "1.2.3" };
 
 function manifest(overrides = {}) {
   return {
@@ -15,12 +15,12 @@ function manifest(overrides = {}) {
     version: app.version,
     platforms: {
       "macos-aarch64": {
-        url: "Cursor-BYOK-Next-1.2.3-macos-aarch64.tar.gz",
+        url: "AlphaIO-BYOK-1.2.3-macos-aarch64.tar.gz",
         sha256: "a".repeat(64),
         size: 10,
       },
       "windows-x86_64": {
-        url: "Cursor-BYOK-Next-1.2.3-windows-x86_64.zip",
+        url: "AlphaIO-BYOK-1.2.3-windows-x86_64.zip",
         sha256: "b".repeat(64),
         size: 20,
       },
@@ -30,8 +30,8 @@ function manifest(overrides = {}) {
 }
 
 const measured = new Map([
-  ["Cursor-BYOK-Next-1.2.3-macos-aarch64.tar.gz", { sha256: "a".repeat(64), size: 10 }],
-  ["Cursor-BYOK-Next-1.2.3-windows-x86_64.zip", { sha256: "b".repeat(64), size: 20 }],
+  ["AlphaIO-BYOK-1.2.3-macos-aarch64.tar.gz", { sha256: "a".repeat(64), size: 10 }],
+  ["AlphaIO-BYOK-1.2.3-windows-x86_64.zip", { sha256: "b".repeat(64), size: 20 }],
 ]);
 
 const names = archiveNames({
@@ -49,15 +49,15 @@ const measure = (file) => {
 test("nsh's archive names: <name>-<version>-<platform>.<ext>", () => {
   assert.equal(
     archiveName({ name: app.name, version: app.version, platform: "macos-aarch64" }),
-    "Cursor-BYOK-Next-1.2.3-macos-aarch64.tar.gz",
+    "AlphaIO-BYOK-1.2.3-macos-aarch64.tar.gz",
   );
   assert.equal(
     archiveName({ name: app.name, version: app.version, platform: "linux-aarch64" }),
-    "Cursor-BYOK-Next-1.2.3-linux-aarch64.tar.gz",
+    "AlphaIO-BYOK-1.2.3-linux-aarch64.tar.gz",
   );
   assert.equal(
     archiveName({ name: app.name, version: app.version, platform: "windows-x86_64" }),
-    "Cursor-BYOK-Next-1.2.3-windows-x86_64.zip",
+    "AlphaIO-BYOK-1.2.3-windows-x86_64.zip",
   );
   assert.throws(
     () => archiveName({ name: app.name, version: app.version, platform: "ios" }),
@@ -92,7 +92,7 @@ test("refuses a manifest missing a platform this release built", () => {
 test("refuses a platform no archive of this release covers", () => {
   const extra = manifest();
   extra.platforms["linux-x86_64"] = {
-    url: "Cursor-BYOK-Next-1.2.3-linux-x86_64.tar.gz",
+    url: "AlphaIO-BYOK-1.2.3-linux-x86_64.tar.gz",
     sha256: "c".repeat(64),
     size: 30,
   };
@@ -119,10 +119,10 @@ test("refuses an archive replaced after the manifest was written", () => {
 
 test("refuses a manifest pointing at another file", () => {
   const renamed = manifest();
-  renamed.platforms["windows-x86_64"].url = "Cursor-BYOK-Next-1.2.3-windows-amd64.zip";
+  renamed.platforms["windows-x86_64"].url = "AlphaIO-BYOK-1.2.3-windows-amd64.zip";
   assert.throws(
     () => checkManifest(renamed, names, { id: app.id, version: app.version, measure }),
-    /points at Cursor-BYOK-Next-1\.2\.3-windows-amd64\.zip/,
+    /points at AlphaIO-BYOK-1\.2\.3-windows-amd64\.zip/,
   );
 });
 
@@ -134,8 +134,8 @@ test("verifyUpdaterManifest reads latest.json beside the archives", async () => 
 
   const directory = await mkdtemp(join(tmpdir(), "nsh-manifest-"));
   const files = {
-    "Cursor-BYOK-Next-1.2.3-macos-aarch64.tar.gz": "mac",
-    "Cursor-BYOK-Next-1.2.3-windows-x86_64.zip": "windows",
+    "AlphaIO-BYOK-1.2.3-macos-aarch64.tar.gz": "mac",
+    "AlphaIO-BYOK-1.2.3-windows-x86_64.zip": "windows",
   };
   const platforms = {};
   for (const [file, body] of Object.entries(files)) {

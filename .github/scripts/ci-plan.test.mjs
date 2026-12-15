@@ -36,7 +36,7 @@ test("release links and the matrix cover the same five updater archives", () => 
   assert.equal(rows.length, targets.length);
   for (const platform of targets) {
     const ext = platform.startsWith("windows") ? "zip" : "tar.gz";
-    const link = `https://github.com/owner/repo/releases/download/v1.2.3/Cursor-BYOK-Next-1.2.3-${platform}.${ext}`;
+    const link = `https://github.com/owner/repo/releases/download/v1.2.3/AlphaIO-BYOK-1.2.3-${platform}.${ext}`;
     assert.equal(rows.filter((row) => row.includes(`(${link})`)).length, 1);
   }
   assert.equal(platforms.find((p) => p.platform === "macos-x86_64").rust_target, "x86_64-apple-darwin");

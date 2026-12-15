@@ -27,12 +27,12 @@ assert.ok(Number.isInteger(app.build) && app.build > 0, "nsh.json build must be 
 const changelog = read(`.github/release-notes/${version}.md`);
 assert.equal(
   changelog.split(/\r?\n/, 1)[0],
-  `# Cursor-BYOK-Next v${version}`,
+  `# AlphaIO BYOK v${version}`,
   `release notes must exist at .github/release-notes/${version}.md and start with its title`,
 );
 
-assert.equal(app.name, "Cursor-BYOK-Next", "nsh.json name is the release name");
-assert.equal(app.id, "dev.cursorbyoknext.app", "nsh.json id is the updater's app id");
+assert.equal(app.name, "AlphaIO BYOK", "nsh.json name is the release name");
+assert.equal(app.id, "io.alphaio.byok", "nsh.json id is the updater's app id");
 
 // The updater needs a repository and a key, both from nsh.json: `nsh package`
 // writes them into the app.
@@ -48,7 +48,7 @@ assert.match(
 // the same version, or a `--locked` build would rewrite it.
 const crateVersion = read("apps/desktop/Cargo.toml").match(/^version = "([^"]+)"/m)?.[1];
 assert.match(String(crateVersion), /^\d+\.\d+\.\d+$/, "apps/desktop/Cargo.toml must give a version");
-const locked = read("Cargo.lock").match(/name = "nsh-app-cursor-byok-next"\nversion = "([^"]+)"/)?.[1];
+const locked = read("Cargo.lock").match(/name = "nsh-app-alphaio-byok"\nversion = "([^"]+)"/)?.[1];
 assert.equal(crateVersion, version, "desktop crate version must match nsh.json");
 assert.equal(locked, crateVersion, "Cargo.lock must name the desktop crate at its Cargo.toml version");
 

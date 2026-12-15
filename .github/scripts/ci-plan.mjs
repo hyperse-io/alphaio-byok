@@ -46,7 +46,7 @@ export function selectScope({ SKIP_PACKAGE, BASE_SHA }) {
 export function downloadRows(repository, version) {
   const url = `https://github.com/${repository}/releases/download/v${version}`;
   return platforms.map(({ platform, label }) => {
-    const file = archiveName({ name: "Cursor-BYOK-Next", version, platform });
+    const file = archiveName({ name: "AlphaIO BYOK", version, platform });
     return `| ${label} | [Download](${url}/${file}) |`;
   }).join("\n");
 }

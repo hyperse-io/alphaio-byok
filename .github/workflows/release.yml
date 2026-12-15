@@ -176,7 +176,7 @@ jobs:
           compression-level: 0
           retention-days: 7
           name: release-${{ matrix.platform }}
-          path: ${{ runner.temp }}/out/Cursor-BYOK-Next-*-${{ matrix.platform }}.*
+          path: ${{ runner.temp }}/out/AlphaIO-BYOK-*-${{ matrix.platform }}.*
           if-no-files-found: error
 
   finalize:
@@ -244,7 +244,7 @@ jobs:
           if [[ "${existing}" = "true" ]]; then
             gh release edit "v${VERSION}" --draft
           elif [[ "${existing}" = "missing" ]]; then
-            gh release create "v${VERSION}" --draft --title "Cursor-BYOK-Next v${VERSION}" --notes-file "${notes}"
+            gh release create "v${VERSION}" --draft --title "AlphaIO BYOK v${VERSION}" --notes-file "${notes}"
           else
             echo "Release v${VERSION} is already published" >&2
             exit 1
@@ -265,7 +265,7 @@ jobs:
               macos-*|linux-*) ext=tar.gz ;;
               windows-*) ext=zip ;;
             esac
-            matches=(dist/Cursor-BYOK-Next-"${VERSION}"-"${platform}".${ext})
+            matches=(dist/AlphaIO-BYOK-"${VERSION}"-"${platform}".${ext})
             if [[ "${#matches[@]}" -ne 1 ]]; then
               echo "Expected exactly one archive for ${platform}; found ${#matches[@]}" >&2
               exit 1
@@ -318,7 +318,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Strip the top `# Cursor-BYOK-Next v...` title since the GitHub Release already shows it.
+          # Strip the top `# AlphaIO BYOK v...` title since the GitHub Release already shows it.
           awk 'NR == 1 && /^# / { skip_blank = 1; next } skip_blank && /^[[:space:]]*$/ { skip_blank = 0; next } { skip_blank = 0; print }' \
             ".github/release-notes/${VERSION}.md" > RELEASE_NOTES.md
 

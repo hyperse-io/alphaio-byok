@@ -24,8 +24,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FEATURE = "cursor-capture";
-const APP_PACKAGE = "nsh-app-cursor-byok-next";
-const HOST_DEP = "app_nsh_app_cursor_byok_next";
+const APP_PACKAGE = "nsh-app-alphaio-byok";
+const HOST_DEP = "app_nsh_app_alphaio_byok";
 const MARKERS = ["__debuger__", "cursor-proxy-debugger"];
 const INJECT_SUBCOMMANDS = new Set([
   "build",

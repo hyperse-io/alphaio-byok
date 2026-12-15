@@ -23,6 +23,7 @@ manifest="$dist/latest.json"
 
 version="$(node -p "require('$root/apps/desktop/nsh.json').version")"
 name="$(node -p "require('$root/apps/desktop/nsh.json').name")"
+slug="${name// /-}"
 
 archives=()
 for platform in ${platforms//,/ }; do
@@ -31,7 +32,7 @@ for platform in ${platforms//,/ }; do
     windows-*) ext=zip ;;
     *) echo "unknown platform ${platform}" >&2; exit 1 ;;
   esac
-  file="$dist/${name}-${version}-${platform}.${ext}"
+  file="$dist/${slug}-${version}-${platform}.${ext}"
   if [[ ! -f "$file" ]]; then
     echo "missing ${file}; package it with 'nsh package --target <os>' first" >&2
     exit 1

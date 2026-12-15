@@ -39,7 +39,7 @@ test("the downstream Cargo shim cannot rediscover the capture shim on PATH", {
       realCargo,
       "metadata",
       "--features",
-      "nsh-app-cursor-byok-next/cursor-capture",
+      "nsh-app-alphaio-byok/cursor-capture",
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -60,7 +60,7 @@ test("generated host cargo build gets the renamed path-dep feature", () => {
       "--bin",
       "nsh-app",
       "--features",
-      "app_nsh_app_cursor_byok_next/cursor-capture",
+      "app_nsh_app_alphaio_byok/cursor-capture",
     ],
   );
 });
@@ -71,7 +71,7 @@ test("generated host cargo metadata from its cwd gets the renamed path-dep featu
     "--format-version",
     "1",
     "--features",
-    "app_nsh_app_cursor_byok_next/cursor-capture",
+    "app_nsh_app_alphaio_byok/cursor-capture",
   ]);
 });
 
@@ -80,7 +80,7 @@ test("relative .nsh/rust cwd uses the renamed path-dep feature", () => {
     "build",
     "--release",
     "--features",
-    "app_nsh_app_cursor_byok_next/cursor-capture",
+    "app_nsh_app_alphaio_byok/cursor-capture",
   ]);
 });
 
@@ -93,7 +93,7 @@ test("app crate cargo check gets the package feature", () => {
       appManifest,
       "--all-targets",
       "--features",
-      "nsh-app-cursor-byok-next/cursor-capture",
+      "nsh-app-alphaio-byok/cursor-capture",
     ],
   );
 });
@@ -108,7 +108,7 @@ test("does not duplicate a feature already on the command", () => {
     "--manifest-path",
     hostManifest,
     "--features",
-    "app_nsh_app_cursor_byok_next/cursor-capture",
+    "app_nsh_app_alphaio_byok/cursor-capture",
   ];
   assert.deepEqual(wrapCargoArgs(args, appCwd), args);
 });
@@ -123,7 +123,7 @@ test("keeps an existing --features list and adds capture beside it", () => {
       "--manifest-path",
       hostManifest,
       "--features",
-      "app_nsh_app_cursor_byok_next/cursor-capture",
+      "app_nsh_app_alphaio_byok/cursor-capture",
     ],
   );
 });
@@ -136,7 +136,7 @@ test("inserts --features before cargo passthrough arguments", () => {
       "--manifest-path",
       hostManifest,
       "--features",
-      "app_nsh_app_cursor_byok_next/cursor-capture",
+      "app_nsh_app_alphaio_byok/cursor-capture",
       "--",
       "--help",
     ],
@@ -157,7 +157,7 @@ test("skips +toolchain and flags that take a value before the subcommand", () =>
       "--manifest-path",
       hostManifest,
       "--features",
-      "app_nsh_app_cursor_byok_next/cursor-capture",
+      "app_nsh_app_alphaio_byok/cursor-capture",
     ],
   );
 });

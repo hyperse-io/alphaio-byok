@@ -1,8 +1,8 @@
-# Cursor-BYOK-Next vX.Y.Z
+# AlphaIO BYOK vX.Y.Z
 
 <!--
 Release notes template:
-1. Keep the first line as `# Cursor-BYOK-Next vX.Y.Z` (verified by check-release.mjs).
+1. Keep the first line as `# AlphaIO BYOK vX.Y.Z` (verified by check-release.mjs).
 2. Keep `<!-- lang:zh-CN -->` and `<!-- lang:en-US -->` markers so the in-app UpdateDialog can show only the active UI language while GitHub Releases shows both.
 3. Only include sections that have items (新增/Added, 改进/Improved, 修复/Fixed, 升级说明/Upgrade Notes).
 4. Write for users: focus on capabilities, behavior changes, and UI paths; keep each bullet to 1–2 concise sentences.

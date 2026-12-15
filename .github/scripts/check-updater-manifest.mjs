@@ -36,7 +36,9 @@ export function archiveName({ name, version, platform }) {
   const os = platform.split("-")[0];
   const extension = ARCHIVE_EXTENSIONS[os];
   if (!extension) throw new Error(`unsupported platform: ${platform}`);
-  return `${name}-${version}-${platform}.${extension}`;
+  // nsh package replaces spaces in the display name with hyphens in archive filenames.
+  const slug = String(name).replaceAll(" ", "-");
+  return `${slug}-${version}-${platform}.${extension}`;
 }
 
 export function archiveNames({ name, version, platforms }) {
