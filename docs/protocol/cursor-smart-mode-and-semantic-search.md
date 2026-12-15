@@ -442,7 +442,7 @@ rg -o 'recordAgentFollowupClassification|recordAgentPostTurnLabeling' "$D" | sor
 
 # 本仓库
 rg -n 'enable_semantic_search|smart_mode_classifier|cursor_router_setting' apps/desktop/src
-cargo test -p nsh-app-cursor-byok-next --lib run_ready
+cargo test -p nsh-app-alphaio-byok --lib run_ready
 ```
 
 本仓库的回归测试：`apps/desktop/src/loop_service/inference/tests.rs` 的 `run_ready_*` 单测（`308`、`351`、`376`）与 `prompt_model_metadata_*` 单测（`8`、`38`、`78`、`395`），以及 `apps/desktop/src/harness/proxy.rs:634` 的 `the_local_loop_pair_is_routed_locally`（白名单只含 `RunInferenceSSE` + `BidiAppend`）、`apps/desktop/src/backend/mod.rs:234` 的 `provides()`（本地后端提供的 path 全集）。要显式锁住「不开分类器 / 不开语义搜索」这一不变量，可加一条断言：默认 `RunReady.prompt_model_metadata` 的 52/54/55/59 全为 `None`（当前没有这样的测试，属可选补强）。

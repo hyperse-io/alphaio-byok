@@ -164,7 +164,7 @@ rg -n 'LocalLoopOnlyBackendTurnError' $D
 
 # 5) 本仓库白名单
 rg -n 'AgentService/Run' apps/desktop/src/harness/proxy.rs
-cargo test -p nsh-app-cursor-byok-next harness::proxy
+cargo test -p nsh-app-alphaio-byok harness::proxy
 ```
 
 证据版本：Cursor `3.30.14`。升级后压缩变量名与行号会变，方法名、gate 名与模块名稳定，第 7 节的检索方式仍然有效。

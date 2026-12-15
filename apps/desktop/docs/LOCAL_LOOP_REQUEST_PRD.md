@@ -1,6 +1,6 @@
 # PRD：local loop 标准协议路径不再构造 `LlmRequest`
 
-状态：已实现。适用范围：Cursor-BYOK-Next 的本地 `InvokeModel`。前置工作见 [local loop](LOCAL_LOOP.md) 和 [Rust 协议适配器](PLUGIN_PROTOCOL_ADAPTERS.md)。文中「发给 Bun」的传输后来由 [插件运行时 VM](PLUGIN_RUNTIME_VM.md) 换成进程内会话队列，投影边界与所有权结论不变。
+状态：已实现。适用范围：AlphaIO BYOK 的本地 `InvokeModel`。前置工作见 [local loop](LOCAL_LOOP.md) 和 [Rust 协议适配器](PLUGIN_PROTOCOL_ADAPTERS.md)。文中「发给 Bun」的传输后来由 [插件运行时 VM](PLUGIN_RUNTIME_VM.md) 换成进程内会话队列，投影边界与所有权结论不变。
 
 ## 决策与收益
 
@@ -44,5 +44,5 @@ Cursor InvokeModel → project.rs → ModelInvocation（Rust 拥有）
 1. **先固定基线。** 用同一组核心调用 fixture 保存三个现行适配器的最终 body 和失败用例。覆盖多轮工具、回放、空可选字段、图片、PDF 和纯文本文件。fixture 只用合成内容；保留既有 SSE golden。
 2. **切换宿主和插件边界。** 一并改登记项、三个 adapter 和 SDK；移除标准路径旧实现。自定义 TS 插件测试验证显式读取返回原 SDK 形状，第二次读取不重复传输；并发两次调用及取消后读取验证隔离和清理。
 3. **验证优化确实生效。** 真实 Bun + 本地假网关分别运行短历史、长历史及含 1 MiB 合成附件的请求。固定模型、资源及等长 ID，比较 `provider.invoke` 帧字节数：目标是正文增大时帧大小不变，且无正文、工具定义或附件标记；标准路径 SDK 投影次数和 `readRequest` 调用次数均为 0。不要记录真实帧或鉴权头。对比改动前后本地构造耗时作为观测，不以公网首 token 延迟衡量此优化。
-4. **行为门槛。** 三协议最终 body 与基线 JSON 等价（保留数组顺序），错误与 SSE、取消、401、记录测试通过；运行 `cargo test -p nsh-app-cursor-byok-next --lib`，在 `apps/desktop` 运行 `nsh check` 和 `nsh test`。测试不读取真实 Cursor 配置或网关密钥。
+4. **行为门槛。** 三协议最终 body 与基线 JSON 等价（保留数组顺序），错误与 SSE、取消、401、记录测试通过；运行 `cargo test -p nsh-app-alphaio-byok --lib`，在 `apps/desktop` 运行 `nsh check` 和 `nsh test`。测试不读取真实 Cursor 配置或网关密钥。
 5. **落地后更新记录。** 更新 `LOCAL_LOOP.md` 与 `PLUGIN_PROTOCOL_ADAPTERS.md` 的目录映射、相对上游差异及原因、调用路径和测试对应关系。本 PRD 替代旧运行时 PRD 中「标准 adapter 输入必须与 SDK 同 schema」的要求，其余运行时约束继续有效。

@@ -13,7 +13,7 @@ run_ready 能力位少（下列是待补的真差距）
   request_compression / delta_invocations+base_seeds / config_fingerprint / thinking_notes
 ```
 
-**数据来源说明**：仓库根 `local.json`、`up_bidi.json` 都是 0 字节（导出没写出来）。真实抓包在 `~/.cursor-byok-next/cursor-proxy-debugger.db`，我取了同一轮「hello」的两条 `RunInferenceSSE`：
+**数据来源说明**：仓库根 `local.json`、`up_bidi.json` 都是 0 字节（导出没写出来）。真实抓包在 `~/.alphaio-byok/cursor-proxy-debugger.db`，我取了同一轮「hello」的两条 `RunInferenceSSE`：
 
 | 会话 | exchange id | 时间 | route | 模型 |
 |---|---|---|---|---|

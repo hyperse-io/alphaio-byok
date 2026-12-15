@@ -1,10 +1,14 @@
 # AlphaIO BYOK
 
+<img align="right" src="./apps/desktop/assets/icon.svg" width="72" alt="">
+
 在 **Grok Build**（原 Cursor）里直连你自己的模型 API。添加供应商后即可在编辑器的模型选择器里选中它，直接开始对话。
 
 支持 **OpenAI Chat Completions**、**OpenAI Responses**、**Anthropic Messages** 和 **Gemini GenerateContent** 四种对话协议。
 
-> 本项目基于 [cursor-byok-next](https://github.com/sandogeek/cursor-byok-next)（MIT License，Copyright © 2026 sandogeek）进行品牌化定制，由 AlphaIO 维护。
+**[下载桌面版](https://github.com/hyperse-io/alphaio-byok/releases/latest)** · [仓库](https://github.com/hyperse-io/alphaio-byok) · [简体中文详版](./README-CN.md)
+
+> 由 [Hyperse](https://github.com/hyperse-io) / AlphaIO 维护。非官方项目，与 Cursor / Anysphere 无关。
 
 ---
 
@@ -43,7 +47,7 @@ Grok Build ──HTTPS──> api2.cursor.sh
 
 ## 安装
 
-从 [Releases](https://github.com/hyperse-io/alphaio-byok/releases/latest) 下载对应平台压缩包，解压后打开 **AlphaIO BYOK**。发布版无需安装 Rust 或 NSH。
+从 [Releases](https://github.com/hyperse-io/alphaio-byok/releases/latest) 下载对应平台压缩包（文件名形如 `AlphaIO-BYOK-<version>-<platform>.*`），解压后打开 **AlphaIO BYOK**。发布版无需安装 Rust 或 NSH。
 
 - **macOS 14+**：Apple 芯片选 `macos-aarch64`，Intel 芯片选 `macos-x86_64`。应用采用 ad hoc 签名、未经 Apple 公证，首次打开时 Gatekeeper 可能要求确认。
 - **Windows 10 1809+**：选 `windows-x86_64`。
@@ -80,7 +84,8 @@ Grok Build ──HTTPS──> api2.cursor.sh
 需要 [rustup](https://rustup.rs/) 与 [NSH CLI 0.9.0](https://github.com/longbridge/nsh/releases/tag/v0.9.0)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.100.0。
 
 ```sh
-cd apps/desktop
+git clone https://github.com/hyperse-io/alphaio-byok.git
+cd alphaio-byok/apps/desktop
 nsh run
 ```
 
@@ -101,8 +106,10 @@ node scripts/sync-icons.mjs      # 同步界面图标
 node scripts/preflight-release.mjs
 ```
 
+更多约定见 [AGENTS.md](./AGENTS.md)。
+
 ## 许可
 
-MIT License。本项目为 `cursor-byok-next` 的衍生作品，原始版权归 sandogeek 所有，详见 [LICENSE](./LICENSE) 与 [THIRD-PARTY-LICENSES.md](./THIRD-PARTY-LICENSES.md)。
+[MIT License](./LICENSE) · [第三方许可声明](./THIRD-PARTY-LICENSES.md) · [安全披露](./SECURITY.md)
 
-本项目为非官方项目，与 Cursor / Anysphere 无关。
+本仓库由 AlphaIO 在上游开源工作基础上维护；接管链路等组件的原始许可见 [THIRD-PARTY-LICENSES.md](./THIRD-PARTY-LICENSES.md)。

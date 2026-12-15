@@ -40,7 +40,7 @@ cursor-byok/server/src/                         apps/desktop/src/
 
 行数为 `wc -l` 实测，含测试和空行、不含生成代码。proto 由 `apps/desktop/build.rs` 从 `protocols/cursor/{agent_v1,run_inference}.proto` 编译；`aiserver_v1.proto` 不全量编译（重复消息名），Bidi / IsConnected 手写，schema 用字符串断言守住。
 
-生成产物发布在 `apps/desktop/src/protocol/.generated/{agent,aiserver}.v1.rs`，`proto.rs` 直接 `include!` 这两个稳定路径。不用 `OUT_DIR`：`target/…/build/<crate>-<hash>/out` 的 hash 每次重建都会变，且共享构建缓存会回收旧目录，编辑器里打开的标签页就指向已消失的文件。`.generated/` 是构建输出、被 git 忽略，内容不变时不重写，所以正常构建不会脏工作区；要重新生成就 `touch apps/desktop/build.rs && cargo check -p nsh-app-cursor-byok-next`。
+生成产物发布在 `apps/desktop/src/protocol/.generated/{agent,aiserver}.v1.rs`，`proto.rs` 直接 `include!` 这两个稳定路径。不用 `OUT_DIR`：`target/…/build/<crate>-<hash>/out` 的 hash 每次重建都会变，且共享构建缓存会回收旧目录，编辑器里打开的标签页就指向已消失的文件。`.generated/` 是构建输出、被 git 忽略，内容不变时不重写，所以正常构建不会脏工作区；要重新生成就 `touch apps/desktop/build.rs && cargo check -p nsh-app-alphaio-byok`。
 
 ## 主路径
 
@@ -145,7 +145,7 @@ Local serve()
 6. 官方模型的 BidiAppend / RunInference 原样转发。
 7. `plugin:` 模型 id 永不转发官方。
 8. 凭证不进 UI / 日志 / 测试快照。
-9. 测试用临时目录，不读 `~/Library/Application Support/Cursor` 或 `~/.cursor-byok-next`。
+9. 测试用临时目录，不读 `~/Library/Application Support/Cursor` 或 `~/.alphaio-byok`。
 10. Statsig bootstrap 必须把 `agent_host_local_loop=true`，否则 Cursor 不会走 local loop。
 11. `NetworkService/IsConnected` 必须空 proto 成功，否则 Cursor 会当断网并取消在途生成。
 12. 多个读流订阅并存时不能互相取消；只有最后一个订阅断开且超过重连宽限期，才允许取消整个 Run。从未订阅的 Run 不走这条宽限，改用握手超时。
@@ -167,7 +167,7 @@ Local serve()
 ## 验证
 
 ```sh
-cargo test -p nsh-app-cursor-byok-next --lib
+cargo test -p nsh-app-alphaio-byok --lib
 cd apps/desktop && nsh check && nsh test
 ```
 

@@ -9,7 +9,7 @@
 ## 目录映射
 
 ```text
-Cursor-BYOK-Next/apps/desktop/src/            Cursor-BYOK-Next/apps/desktop/
+AlphaIO BYOK/apps/desktop/src/            AlphaIO BYOK/apps/desktop/
 ├── shell/AppLayout.tsx        应用壳          ├── App.tsx                  只负责挂载应用壳
 ├── features/models/           模型与门禁      ├── src/screens/Cursor.tsx   应用壳、导航编排、供应商占位
 │   ├── CursorSettingsPage.tsx                 ├── src/screens/Takeover.tsx 接管状态机、侧栏底卡、条件横幅、详情弹窗
@@ -37,7 +37,7 @@ Cursor-BYOK-Next/apps/desktop/src/            Cursor-BYOK-Next/apps/desktop/
 
 复刻桌面壳、导航分组、Cursor 当前项及状态标签、右侧接管开关和刷新、CA 门禁、安装命令弹窗。调用详细、插件配置、系统设置、数据概览已另步接入。
 
-接管开关、CA 初始化、刷新接 `cursor-byok-next/native` 的真实 `Harness`，不是演示状态。CA 未 `ready` 时不能启用；停用先弹确认。`caInstallCommand` 只能由用户点击复制，应用不打开终端、不执行命令、不申请 sudo。TSX 的 `HarnessState` 是 Rust 真实状态的镜像，写入只走 Rust 方法。
+接管开关、CA 初始化、刷新接 `alphaio-byok/native` 的真实 `Harness`，不是演示状态。CA 未 `ready` 时不能启用；停用先弹确认。`caInstallCommand` 只能由用户点击复制，应用不打开终端、不执行命令、不申请 sudo。TSX 的 `HarnessState` 是 Rust 真实状态的镜像，写入只走 Rust 方法。
 
 ## 视觉与交互对照
 
@@ -94,5 +94,5 @@ Cursor-BYOK-Next/apps/desktop/src/            Cursor-BYOK-Next/apps/desktop/
 - macOS 的 Tab → Enter / Space 激活路径未通过自动化验收；换用前台运行、Space、先点击相邻按钮再 Tab 均未打开弹窗。按钮指针操作与弹窗 Escape 已通过。需进一步确认 NSH 原生按钮键盘焦点行为，不能记为键盘全流程通过。
 - 尚未验证 VoiceOver、Windows / Linux、减少动态效果、大字号和窄窗口。当前只声明 macOS 桌面壳的视觉验收。
 - `Visual.test.tsx` 使用纯展示夹具，仅证明布局与 Escape；真实操作行为由 `App.test.tsx` 的隔离宿主测试覆盖，不把视觉夹具当作接管成功。
-- 隐藏标题栏这一轮只做了静态验证：`tsc --noEmit`（仓库内 `.nsh/tsconfig.json`）与 `cargo clippy -p nsh-app-cursor-byok-next --all-targets -- -D warnings` 通过，`cargo test -p nsh-app-cursor-byok-next --lib` 202 项通过。窗口 chrome 是原生窗口属性，`nsh test` 的 headless 引擎不建原生窗口，证明不了它。
+- 隐藏标题栏这一轮只做了静态验证：`tsc --noEmit`（仓库内 `.nsh/tsconfig.json`）与 `cargo clippy -p nsh-app-alphaio-byok --all-targets -- -D warnings` 通过，`cargo test -p nsh-app-alphaio-byok --lib` 202 项通过。窗口 chrome 是原生窗口属性，`nsh test` 的 headless 引擎不建原生窗口，证明不了它。
 - 本机 Homebrew 的 `nsh` 是 0.6.0，仓库锁的是 0.6.1，`nsh run` / `nsh check` 在本机卡在版本不一致（与本次改动无关）。需要用 0.6.1 的 CLI 跑一次 `nsh run`，在 macOS 上确认交通灯位置、侧栏顶部空白带与拖动区。

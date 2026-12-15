@@ -56,7 +56,7 @@ crates/cursor-capture/
 | 7 | 反向代理 | `httputil.ReverseProxy`，`FlushInterval = -1` | axum + hyper 客户端，响应体边读边写 | Rust 标准库没有等价 ReverseProxy；http_body 流式拷贝保持 SSE / Connect 不缓冲 |
 | 8 | 上游地址 | 写死 `https://api2.cursor.sh` | 默认相同，`Config.upstream_url` 可覆盖 | 单测必须打本地 echo，不能打外网 |
 | 9 | SQLite | `modernc.org/sqlite` | `rusqlite` bundled | 纯 Rust 绑定，测试指向临时文件 |
-| 10 | 数据目录 | `UserConfigDir()/cursor-byok/cursor-proxy-debugger.db` | `~/.cursor-byok-next/cursor-proxy-debugger.db` | 本应用标识是 Cursor-BYOK-Next；库文件名保持上游，方便对照 |
+| 10 | 数据目录 | `UserConfigDir()/cursor-byok/cursor-proxy-debugger.db` | `~/.alphaio-byok/cursor-proxy-debugger.db` | 本应用标识是 AlphaIO BYOK；库文件名保持上游，方便对照 |
 | 11 | 浏览器 | `github.com/pkg/browser`，`-open` 默认开 | `open` crate，`--no-open` 关掉 | 无头测试和 CLI 脚本不能弹浏览器 |
 | 12 | SSE | `http.Flusher` + 15s `: heartbeat` | axum `Sse` + comment heartbeat | 契约仍是 `event: ready` / `event: update` / 心跳，原版 `EventSource` 不用改 |
 | 13 | 调试路径 | `/__debuger__`（上游拼写） | 同 | web 的相对 `api/` 请求依赖这个前缀 |
@@ -159,7 +159,7 @@ cargo run -p cursor-capture -- --addr 127.0.0.1:9090
 
 桌面 app 在 Cargo feature `cursor-capture` 打开时，在 MITM 入口 [harness/proxy.rs](../src/harness/proxy.rs) 的 `CursorRelay` 按 `capture_enabled` 开关实时录制**全部 `*.cursor.sh` 解密流量**（含走本地 local loop 的 `RunInferenceSSE` / `BidiAppend`、经 `backend/proxy.rs` 转发官方的请求、以及未进白名单的 `UploadConversationBlobs` / `WarmUp` 等 RPC）。系统设置出现 Debug 分组（运行时开关 + 清空），调试 Web UI 挂在 backend 同一端口的 `/__debuger__/`。feature 关闭时：相关代码不进二进制，设置页没有 Debug 分组。**Release / 默认 `nsh` 构建关闭此 feature。**
 
-不碰 CA、接管启停顺序、harness.json 读写路径，也不改 `harness/proxy.rs` 的只解密 `*.cursor.sh` 校验。来自本地 `backend` 的响应若经过 `backend/proxy.rs` 的 `forward_request` / `forward_buffered`（或 `Error::Http*` 上游失败），会携带内部头 `x-cursor-byok-route: upstream`；`CursorRelay::relay_response` 读取并剥离该头后将 `ExchangeSummary.route` 记为 `upstream`，其余经过本地 `backend` 应答的请求记为 `local`，未进白名单直连上游的请求记为 `upstream`。
+不碰 CA、接管启停顺序、harness.json 读写路径，也不改 `harness/proxy.rs` 的只解密 `*.cursor.sh` 校验。来自本地 `backend` 的响应若经过 `backend/proxy.rs` 的 `forward_request` / `forward_buffered`（或 `Error::Http*` 上游失败），会携带内部头 `x-alphaio-byok-route: upstream`；`CursorRelay::relay_response` 读取并剥离该头后将 `ExchangeSummary.route` 记为 `upstream`，其余经过本地 `backend` 应答的请求记为 `local`，未进白名单直连上游的请求记为 `upstream`。
 
 ### 与独立 CLI 的差异
 
@@ -179,17 +179,17 @@ cargo run -p cursor-capture -- --addr 127.0.0.1:9090
 | 项 | 值 |
 |---|---|
 | Feature 名 | `cursor-capture`（`apps/desktop/Cargo.toml`，`default` 为空） |
-| 启用 | `cargo check/test/clippy -p nsh-app-cursor-byok-next --features cursor-capture` |
+| 启用 | `cargo check/test/clippy -p nsh-app-alphaio-byok --features cursor-capture` |
 | 捕获点 | `apps/desktop/src/harness/proxy.rs`：`CursorRelay` 在 MITM 解密后为所有 `*.cursor.sh` HTTP 请求挂载 `Recorder::tee_request` |
-| 归属标记 | `backend/proxy.rs` 与 `error.rs`（`Http` / `HttpStatus`）给经上游转发的响应附加内部头 `x-cursor-byok-route: upstream`，`CursorRelay` 剥离后标为 `upstream`，纯本地应答标为 `local` |
+| 归属标记 | `backend/proxy.rs` 与 `error.rs`（`Http` / `HttpStatus`）给经上游转发的响应附加内部头 `x-alphaio-byok-route: upstream`，`CursorRelay` 剥离后标为 `upstream`，纯本地应答标为 `local` |
 | 录制对象 | 全部经过 MITM 的 `*.cursor.sh` 流量（本地 local loop + 转发官方 + 未进白名单的 RPC） |
-| 存储 | `~/.cursor-byok-next/cursor-proxy-debugger.db`（使用 `ExchangeStore::persistent_lazy` 延迟到首次抓包或访问调试页时才打开 SQLite，启动路径不做 SQLite I/O；`storage::data_dir()` 失败时退到临时目录；首次打开失败时退到内存窗口并记录状态错误） |
+| 存储 | `~/.alphaio-byok/cursor-proxy-debugger.db`（使用 `ExchangeStore::persistent_lazy` 延迟到首次抓包或访问调试页时才打开 SQLite，启动路径不做 SQLite I/O；`storage::data_dir()` 失败时退到临时目录；首次打开失败时退到内存窗口并记录状态错误） |
 | 与 CLI 共用 db | 是，库文件名与路径约定相同 |
 | 调试 UI | `http://127.0.0.1:{backend_port}/__debuger__/` |
 | 运行时开关 | `Arc<AtomicBool>`，`Relaxed` 读写，无锁热切换。初值来自 `harness.json` 的 `captureEnabled`，在构造 `CursorProxy` 时注入同一 `Arc`，不是启动后再 `store(false)` |
 | 敏感头 | 沿用 crate 的 `sorted_headers`：`authorization` / `cookie` / `set-cookie` / `proxy-authorization` / `x-api-key` 记为 `[已隐藏]`。与独立 CLI 共用同一个库，不能一侧原样录入、一侧脱敏；调用记录本身也是省略敏感头。库文件仍依赖本地目录权限 |
 | 清空 | 关掉开关不删库、不清空；只通过设置页「清空捕获」按钮（或调试页 DELETE API）清空 |
-| `nsh.json` | nsh 0.7.2 的 `features` 只作用于 `nsh-platform-*` 的 native 部件，**不能**打开应用 crate 自己的 Cargo feature；`nsh.json` 里写 `features` / `env` 之外的未知 key 会被忽略并告警。因此默认 `nsh check` / `nsh build` / `nsh package` / `nsh run` 都不启用此 feature。设置页用运行时探测 `Harness.captureEnabled` 等方法是否存在来决定是否渲染 Debug 分组（默认生成的 `native.d.ts` 不含这些方法）。预览 UI 与带 capture 的安装包由 `.github/scripts/package-with-capture.mjs` 生成：nsh 没有把 `--features` 传给应用 crate 的开关，脚本也不改 `apps/desktop/Cargo.toml`（改 `default` 再还原会在进程被杀时留下脏文件）。它只在 `PATH` 上放一个 `cargo` wrapper，给这次 `nsh package` 加上 `--features app_nsh_app_cursor_byok_next/cursor-capture`（生成宿主里应用 crate 的依赖名；根 workspace 则是 `nsh-app-cursor-byok-next/cursor-capture`），并断言产物二进制含 `__debuger__` / `cursor-proxy-debugger` 标记（输出在 `apps/desktop/.nsh/out-cursorcapture/`）。手改 `.nsh/rust/*/Cargo.toml` 的依赖行无效，nsh 每次生成宿主 manifest 都会重写 |
+| `nsh.json` | nsh 0.7.2 的 `features` 只作用于 `nsh-platform-*` 的 native 部件，**不能**打开应用 crate 自己的 Cargo feature；`nsh.json` 里写 `features` / `env` 之外的未知 key 会被忽略并告警。因此默认 `nsh check` / `nsh build` / `nsh package` / `nsh run` 都不启用此 feature。设置页用运行时探测 `Harness.captureEnabled` 等方法是否存在来决定是否渲染 Debug 分组（默认生成的 `native.d.ts` 不含这些方法）。预览 UI 与带 capture 的安装包由 `.github/scripts/package-with-capture.mjs` 生成：nsh 没有把 `--features` 传给应用 crate 的开关，脚本也不改 `apps/desktop/Cargo.toml`（改 `default` 再还原会在进程被杀时留下脏文件）。它只在 `PATH` 上放一个 `cargo` wrapper，给这次 `nsh package` 加上 `--features app_nsh_app_alphaio_byok/cursor-capture`（生成宿主里应用 crate 的依赖名；根 workspace 则是 `nsh-app-alphaio-byok/cursor-capture`），并断言产物二进制含 `__debuger__` / `cursor-proxy-debugger` 标记（输出在 `apps/desktop/.nsh/out-cursorcapture/`）。手改 `.nsh/rust/*/Cargo.toml` 的依赖行无效，nsh 每次生成宿主 manifest 都会重写 |
 
 ### Rust / TSX 边界
 
@@ -201,10 +201,10 @@ cargo run -p cursor-capture -- --addr 127.0.0.1:9090
 ### 验证
 
 ```sh
-cargo check -p nsh-app-cursor-byok-next
-cargo check -p nsh-app-cursor-byok-next --features cursor-capture
-cargo test -p nsh-app-cursor-byok-next
-cargo test -p nsh-app-cursor-byok-next --features cursor-capture
+cargo check -p nsh-app-alphaio-byok
+cargo check -p nsh-app-alphaio-byok --features cursor-capture
+cargo test -p nsh-app-alphaio-byok
+cargo test -p nsh-app-alphaio-byok --features cursor-capture
 cargo test -p cursor-capture
 
 # 带 capture 的安装包（macOS），产物在 apps/desktop/.nsh/out-cursorcapture/

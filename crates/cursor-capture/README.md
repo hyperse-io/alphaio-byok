@@ -19,7 +19,7 @@ cargo run -p cursor-capture -- --addr 127.0.0.1:9090
 |---|---|---|
 | `--addr` / `-addr` | `127.0.0.1:9090` | 监听地址，只接受回环（`localhost` / `127.0.0.0/8` / `::1`） |
 | `--max-exchanges` | `200` | 内存窗口保留的请求数，只影响内存，不裁剪磁盘 |
-| `--db` | `~/.cursor-byok-next/cursor-proxy-debugger.db` | SQLite 路径，目录不存在会自动创建 |
+| `--db` | `~/.alphaio-byok/cursor-proxy-debugger.db` | SQLite 路径，目录不存在会自动创建 |
 | `--no-open` | 关闭 | 不自动打开浏览器（默认是 `--open`） |
 | `-h` / `--help` | | 打印用法 |
 
@@ -116,7 +116,7 @@ JSON 字段名统一 camelCase（`startedAt` / `decodedLanguage` / `rawHex` / `r
 | 层 | 行为 |
 |---|---|
 | 内存窗口 | 最新 `max_exchanges` 条，`order` 维护插入序，超出即淘汰最旧 |
-| SQLite | `~/.cursor-byok-next/cursor-proxy-debugger.db`，WAL、`secure_delete`、5s busy timeout |
+| SQLite | `~/.alphaio-byok/cursor-proxy-debugger.db`，WAL、`secure_delete`、5s busy timeout |
 | 表 | `exchanges(...)`；`exchanges_started_idx(started_at_ms DESC, id DESC)`；覆盖索引 `exchanges_conversation_started_idx(conversation_id, started_at_ms DESC, request_bytes, response_bytes)`；`exchanges_request_idx(request_id)` |
 | 写入 | 新建、请求收尾、响应收尾各写一次；流式帧只更新内存（`update_transient`） |
 | 启动 | 按 `MAX(CAST(id AS INTEGER))` 续编号；先回填历史记录的解码字段，再载入最近 `max_exchanges` 条 |

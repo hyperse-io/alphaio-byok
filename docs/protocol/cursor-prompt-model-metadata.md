@@ -240,8 +240,8 @@ rg -o '.{0,120}isOpus55:.{0,120}' /Applications/Cursor.app/Contents/Resources/ap
 rg -o '.{0,200}isOpus55&&.{0,200}' /Applications/Cursor.app/Contents/Resources/app/extensions/cursor-agent-exec/dist/main.js
 
 # 本仓库
-cargo test -p nsh-app-cursor-byok-next --lib generation_bits
-cargo test -p nsh-app-cursor-byok-next --lib prompt_model_metadata
+cargo test -p nsh-app-alphaio-byok --lib generation_bits
+cargo test -p nsh-app-alphaio-byok --lib prompt_model_metadata
 ```
 
 证据版本：Cursor `3.30.14`（`/Applications/Cursor.app/Contents/Resources/app/package.json`）。升级 Cursor 后上述 bundle 中的函数名与段名可能变化，结论的验证方式不变。
@@ -325,7 +325,7 @@ rg -o 'function modeConfigFromWire.{0,900}' $D
 rg -o 'function resolveManagedLocalSwitchModeToolConfig.{0,400}' $D
 
 # 本仓库
-cargo test -p nsh-app-cursor-byok-next --lib agent_mode
+cargo test -p nsh-app-alphaio-byok --lib agent_mode
 ```
 
 ---
@@ -494,8 +494,8 @@ rg -o 'function getComposer2CustomUserRulesForModel.{0,900}' \
    /Applications/Cursor.app/Contents/Resources/app/extensions/cursor-agent-host/dist/agent-host-daemon/dist/bin/daemon.cjs
 
 # 本仓库
-cargo test -p nsh-app-cursor-byok-next --lib prompt_model_metadata_never_claims_a_composer_family
-cargo test -p nsh-app-cursor-byok-next --lib prompt_versions_follow_the_family_the_client_maps
+cargo test -p nsh-app-alphaio-byok --lib prompt_model_metadata_never_claims_a_composer_family
+cargo test -p nsh-app-alphaio-byok --lib prompt_versions_follow_the_family_the_client_maps
 ```
 
 ---
@@ -644,7 +644,7 @@ rg -o 'modelInfo\.vendor==="cursor"&&isDsv3PromptVersion' "$D"
 rg -n '"vendor"' docs/up_sample.json docs/local_sample.json
 
 # 本仓库
-cargo test -p nsh-app-cursor-byok-next --lib prompt_model_metadata
+cargo test -p nsh-app-alphaio-byok --lib prompt_model_metadata
 ```
 
 `model_vendor::prompt_vendor`（测试 `recognises_model_families_from_any_of_the_three_names`、`a_run_with_no_configured_model_uses_openai`）锁定识别规则：`providerType` 整词命中 `anthropic` / `claude`，或 id/名字含 `anthropic` / `claude` / `sonnet` / `opus` / `haiku` → `anthropic`；`google` / `gemini`（`providerType` 整词）或 `google` / `gemini` / `gemma`（名字）→ `google`；`xai` / `grok` → `xai`；`zai` / `zhipu` / `glm`（`z.ai` 同族）→ `zai`；`magpie` / `plugin` / 空串与 DeepSeek / Kimi / Qwen / Matterhorn 等无专属分支的模型 → `openai`。用例锁定三条误判防线：`providerType="notanthropic"` 与协议名 `messages` 都落 `openai`（只有真正的 Anthropic 端点才落 `anthropic`）；`providerType="anthropic"` + `gemini-3-pro` / `gpt-5-codex` 按 id 落 `google` / `openai`，不再被网关品牌抢先，反向 `providerType="openai"` + `claude-haiku-4.5` 仍落 `anthropic`。`a_precise_model_name_outranks_the_gateway_brand` 同时断言 vendor、`self_summary_flavor` 与完整代际位集合，把“元数据三处一起错”锁成一个用例；`explicit_model_names_outrank_the_gateway_brand_for_bits` 断言代际位同样按 id 走。`prompt_versions_follow_the_family_the_client_maps` 锁定 `prompt_version` 的三个取值（`haiku` / `cursor-0226` / `latest`），并锁定 token 边界：`decomposer-7b`、`grok-4.50` 保持 `latest`，`grok-4.5-fast` 命中 `cursor-0226`。`prompt_model_metadata_family_bits_follow_the_folded_vendor` 锁定 `is_claude_4x` / `is_sonnet4` / `is_gpt5` 跟着折叠后的 vendor 走，`prompt_model_metadata_sends_allowlisted_vendors_and_prompt_versions` 锁定 wire 值只落在白名单。
@@ -927,7 +927,7 @@ apps/desktop/src/loop_service/inference/mod.rs
 
 - **`persona` 在我们的路径上是死字段**：`use_dsv3_harness=false` ⇒ 客户端走 `createManagedLocalUnifiedAgentConfig`，那条路径只调用 `selfIdentityName(metadata)`，从不读 `persona`。写 `"auto"` 是为了「万一 DSV3 分支打开时也在白名单内」，同时保持常量、不随模型名抖动。
 - **真正生效的是 `self_identity_name`**：unified 分支的 `DefaultSystemPromptComponent` 渲染 `You are an AI coding assistant, powered by Cursor.`——我们 provider 侧看到的这句话来自 field 44，而不是 field 35。
-- **为什么不自称具体模型**：插件模型名是任意字符串（`plugin:…/dumate/deepseek-v41-flash`、`Composer 2.5 Fast`），直接回显会得到「powered by dev.cursorbyoknext…」这类无语义文本，且不同模型之间会让 system prefix 抖动。`"Cursor"` 与上游 `unclassified` 基座一致，是唯一稳定的中性值。
+- **为什么不自称具体模型**：插件模型名是任意字符串（`plugin:…/dumate/deepseek-v41-flash`、`Composer 2.5 Fast`），直接回显会得到「powered by io.alphaio.byok…」这类无语义文本，且不同模型之间会让 system prefix 抖动。`"Cursor"` 与上游 `unclassified` 基座一致，是唯一稳定的中性值。
 - **`"Cursor"` 与上游预设的差别**：上游 pinned/unpinned 会写 `modelName`（`"Auto"`、`"Grok 4.5"`），本地 loop 写 `"Cursor"`。这是一处**已知差异**（`docs/diff.md` §1 已记录 `vendor/prompt_version/self_identity_name` 三件套）。它只影响首句自称，不影响工具集、prompt 分支或任何握手检查；改成 `modelName` 反而会把插件的品牌名放进 prompt 前缀。
 - **`persona` 若将来要接 DSV3 分支**：必须与 resolved model 的家族一致（Grok 模型 → `grok-4.x`，Composer → `composer`），且必须整组一起开（`vendor=cursor` + `prompt_version=cursor-0226` + `use_dsv3_harness=true` + `is_raw_training_slug=false`，见 §9.5）。只填 `persona` 不开 harness 不会生效；开 harness 却发 `"Auto"` 或空值则整轮 `dsv3-persona-unavailable`。
 - **稳定性**：两个位都在 system prefix 开头，且都只依赖常量 / 稳定模型配置，不按回合变化，prefix cache 不受影响。
@@ -969,7 +969,7 @@ rg -n 'persona = 35|self_identity_name = 44' protocols/cursor/run_inference.prot
 
 # 本仓库
 rg -n 'persona|self_identity_name' apps/desktop/src/loop_service/inference/mod.rs
-cargo test -p nsh-app-cursor-byok-next --lib prompt_model_metadata_keeps_the_identity_fields_constant
+cargo test -p nsh-app-alphaio-byok --lib prompt_model_metadata_keeps_the_identity_fields_constant
 ```
 
 `prompt_model_metadata_keeps_the_identity_fields_constant` 用 DeepSeek / Opus 5.5 / Grok 4.6 / Matterhorn / 空模型五个输入锁死 `persona="auto"` 与 `self_identity_name="Cursor"` 都不随模型变化：前者在 unified 路径上是死字段，后者是真正进 prompt 的「powered by」名字，两者都必须留在常量位。

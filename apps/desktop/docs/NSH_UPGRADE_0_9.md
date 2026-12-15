@@ -64,7 +64,7 @@ nsh --version    # nsh 0.9.0 (24aaed6)
 | 主题 | 变化 |
 |---|---|
 | Rust 命名 | 参考文档里的 `virtual_list` / `Screen` 全部改为 `list` / `NavPage`，与 crate 改名同步 |
-| 新 API | `nsh_core::data_dir()` / `cache_dir()`（本应用自带 `~/.cursor-byok-next`，不用） |
+| 新 API | `nsh_core::data_dir()` / `cache_dir()`（本应用自带 `~/.alphaio-byok`，不用） |
 | 混合应用 | `AnimatedValue` ↔ `AnimatedRef` 的高频数值桥（本应用没有逐帧 Rust 动画） |
 | 设计准则 | 新增“桌面应用要有完整应用菜单”一条：macOS 用 `Menu.setApplicationMenu`，命令与 `keymap` 同源 |
 | 流程 | 新增“NSH 本身有 bug 时上游修复并提 PR”的约定 |
@@ -76,10 +76,10 @@ nsh --version    # nsh 0.9.0 (24aaed6)
 - `nsh check` 退出码 0，无类型错误；唯一的告警是既有的 `unused dependency nsh-base`（生成的平台入口调用 `nsh_base::registry()`，不能删）
 - `nsh test` 退出码 0：535 项，529 通过、6 跳过（`test-fixtures/Visual.test.tsx` 的明暗主题渲染，需真实渲染后端）
 - `nsh build` 退出码 0：632.0 KB js、2.5 MB bytecode、1 asset
-- `nsh package --target macos` 退出码 0：release runner 重建 6m8s，产出 `Cursor-BYOK-Next-0.1.3-macos-aarch64.tar.gz` 与 `.app`
+- `nsh package --target macos` 退出码 0：release runner 重建 6m8s，产出 `AlphaIO-BYOK-0.1.3-macos-aarch64.tar.gz` 与 `.app`
 - `cargo fmt --all -- --check` 通过
 - `cargo clippy --workspace --all-targets --all-features -- -D warnings` 通过（同上唯一 manifest 告警）
-- `cargo test --workspace --all-targets --exclude nsh-app-cursor-byok-next` 通过：69 项（`cursor-capture` 30、`cursor-protocol-extractor` 39）
+- `cargo test --workspace --all-targets --exclude nsh-app-alphaio-byok` 通过：69 项（`cursor-capture` 30、`cursor-protocol-extractor` 39）
 - `deslop-please --all-features` 输出 `deslop-please: ok`
 - `node .github/scripts/check-release.mjs` 通过；`node --test .github/scripts/*.test.mjs` 25 项通过
 
@@ -88,6 +88,6 @@ nsh --version    # nsh 0.9.0 (24aaed6)
 ## 5. 未处理
 
 - **应用菜单**：0.9 的设计准则要求桌面应用用 `Menu.setApplicationMenu` 给出完整菜单（App / File / Edit / View / Window / Help），命令与 `keymap` 同源。本应用目前没有应用菜单，也没有 `keymap` 快捷键，这是一次独立的界面改动（菜单模型 + 每项的命令与状态），不与版本升级混在一起。
-- `data_dir()` / `cache_dir()` 不用：本应用的数据目录由 `harness.json` 与 `src/harness/storage.rs` 自己管（`~/.cursor-byok-next`），换成 NSH 的目录会让已有的 CA / `providers.json` / `calls.db` 迁移一次，没有收益。
+- `data_dir()` / `cache_dir()` 不用：本应用的数据目录由 `harness.json` 与 `src/harness/storage.rs` 自己管（`~/.alphaio-byok`），换成 NSH 的目录会让已有的 CA / `providers.json` / `calls.db` 迁移一次，没有收益。
 - 0.9 的性能与体积改动（`ReadonlyListSource`、`MarkdownStream`、容器查询、`keymap` 等）都是新能力，本应用没有对应的界面需求，不迁移。
 - `docs/NSH_UPGRADE_0_7.md` / `NSH_UPGRADE_0_8.md` 里的旧版本内容是历史事实，不改写。

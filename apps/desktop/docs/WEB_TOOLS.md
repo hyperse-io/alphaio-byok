@@ -13,7 +13,7 @@
 ## 目录与职责映射
 
 ```text
-CCursor (AgentService/RunSSE 自跑循环)       cursor-byok-next (Local Loop + MITM)
+CCursor (AgentService/RunSSE 自跑循环)       alphaio-byok (Local Loop + MITM)
 ─────────────────────────────────────────     ─────────────────────────────────────
 web.ts::performWebSearch                      backend/web_tools/search.rs::execute_search
   ├── duckduckgo / exa / tavily / brave         ├── duckduckgo / andi / exa / tavily / brave / jina / firecrawl
@@ -25,13 +25,13 @@ web.ts::performWebFetch                       backend/web_tools/fetch.rs::execut
   ├── fetchBuiltin（supermarkdown）             ├── fetch_builtin（纯 Rust html_to_markdown，无原生二进制依赖）
   ├── fetchJina / fetchFirecrawl                ├── fetch_andi / fetch_jina / fetch_firecrawl
   └── 5 分钟内存缓存                             └── 5 分钟有界 TTL 缓存（最多 128 项）
-searchConfigStore.ts (~/.ccursor/web-tools.json)  config.rs (~/.cursor-byok-next/web-tools.json)
+searchConfigStore.ts (~/.ccursor/web-tools.json)  config.rs (~/.alphaio-byok/web-tools.json)
 ui/components/search-section.tsx              screens/WebToolsSettings.tsx
 ```
 
 ## 关键差异与原因
 
-| # | 主题 | CCursor | cursor-byok-next | 原因 |
+| # | 主题 | CCursor | alphaio-byok | 原因 |
 |---|---|---|---|---|
 | 1 | 拦截入口 | 在自己实现的 `AgentService/RunSSE` 工具循环里执行并下发 `interactionQuery` | 拦截 `/aiserver.v1.AiService/RunWebSearch` 与 `/aiserver.v1.AiService/RunWebFetch` | 本仓库走 Cursor 本机 `LocalLoopAgentClient`（`RunInferenceSSE`），审批、Hook 与大结果落盘由 Cursor `daemon.cjs` 原生负责 |
 | 2 | BYOK 模型原生搜索 | 无 | 新增 `ByokModel` 搜索后端（跟随当前对话模型或固定指定模型），借助 `NativeWebSearch::Enabled` 与 `ModelEvent::Citation` 调用 OpenAI Responses / Anthropic / 兼容端搜索 | 满足“将带 search 工具的 BYOK 模型接入 Cursor”并复用官方 Private Inference 的 `createProviderWebSearchService` 思路 |

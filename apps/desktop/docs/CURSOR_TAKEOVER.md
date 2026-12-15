@@ -44,7 +44,7 @@ pub use self::proxy::{is_cursor_host, Routing as ProxyRouting, UPSTREAM_URL_HEAD
 |---|---|---|---|---|
 | 1 | 后端未就绪时 | 一律把命中白名单的请求改写到 `127.0.0.1:<service_port>` | `Routing.backend == None` 时**原样转发**给 Cursor | 本仓库还没有本地服务；此时改写到空端口会让 Cursor 全面报错。接管可以先开，路由随后接 |
 | 2 | Tab / FileSync 路由 | `is_local_path(path) \|\| (is_tab_path(path) && tab_mode != Direct)`，含 `set_tab_settings` | 不在白名单，也没有 `TabMode` | 那是独立的 tab 中转功能（16 条 `TAB_PATHS`），不属于“让 Cursor 走本地”。加它等于同时承诺实现 tab 服务 |
-| 3 | 端口记忆 | 存 SQLite `network_ports`，启动读 `proxy_port` | 存 `~/.cursor-byok-next/harness.json`，重启**复用上次实际绑定的端口** | 本仓库还没有数据库。端口变了 Cursor 的 `http.proxy` 就失效，所以实际端口必须回写并复用 |
+| 3 | 端口记忆 | 存 SQLite `network_ports`，启动读 `proxy_port` | 存 `~/.alphaio-byok/harness.json`，重启**复用上次实际绑定的端口** | 本仓库还没有数据库。端口变了 Cursor 的 `http.proxy` 就失效，所以实际端口必须回写并复用 |
 | 4 | 端口被占 | 回退随机端口，警告 | 同样回退，但把实际端口写回 `harness.json` | 见 #3；上游重启会退回“请求的端口”，nsh 重启会退回“上次真的跑通的端口” |
 | 5 | `status()` 的自愈 | `if takeover_enabled && ca ready && backend_addr.is_some() { self.enable().await? }` —— 失败即返回错误 | 拆成 `restore()` + `report()`：自愈条件不再要求 `backend`，失败只 `warn` | UI 会轮询 `status()`。错误从只读接口冒出去会把“状态页刷新”变成“应用错误态”。恢复失败应该表现为 `degraded`，不是异常 |
 | 6 | 自愈触发条件 | 必须有 `backend_addr` 才自愈 | 有 CA + 有意愿就自愈 | 配合 #1：代理先跑起来接管流量，后端后接 |
@@ -58,8 +58,8 @@ pub use self::proxy::{is_cursor_host, Routing as ProxyRouting, UPSTREAM_URL_HEAD
 | 13b | 设置状态查询 | `Result<Option<bool>>`（`None` = 没给 URL，`Some(bool)` = 是否匹配） | `Result<ManagedSettings>`（`NotConfigured` / `Missing` / `Applied`） | `Option<bool>` 在 `report()` 的匹配里要写成 `Ok(None \| Some(false))` 这种嵌套字面量，且 `is_applied` 无处安放；具名枚举让"未配置"和"未生效"显式分开 |
 | 14 | `terminate_cursor` | `Result<()>` | `Result<bool>`（Cursor 是否在运行） | 调用方据此决定日志措辞；也让“没装 Cursor”不被当成失败 |
 | 15 | 意图持久化 | SQLite 键 `cursor_takeover_enabled` | `harness.json` 的 `{ enabled, proxyPort }` | 同上，本仓库还没有数据库；文件损坏/缺失一律读成“关”，绝不凭读不懂的文件接管 |
-| 16 | 数据目录 | `~/.cursor-byok-v3`（CA 在 `ca/`） | `~/.cursor-byok-next`（CA 在 `ca/`） | 两个客户端要能并存，证书也不能互相覆盖 |
-| 17 | Linux 锚文件名 | `cursor-byok-local-ca.crt` | `cursor-byok-next-local-ca.crt` | 同上 |
+| 16 | 数据目录 | `~/.cursor-byok-v3`（CA 在 `ca/`） | `~/.alphaio-byok`（CA 在 `ca/`） | 两个客户端要能并存，证书也不能互相覆盖 |
+| 17 | Linux 锚文件名 | `cursor-byok-local-ca.crt` | `alphaio-byok-local-ca.crt` | 同上 |
 | 18 | 桩数据 | 无 | 测试全部指向临时目录（`SettingsStore::at` / `AccountStore::at` / `CaManager::at` / `HarnessStateStore::at`） | 单测绝不读真实 `~/Library/Application Support/Cursor` |
 | 19 | 后端热接线 | 启动时复制 `backend_addr`，之后不可变 | `Routing` 持有共享 loopback 地址；`setBackendAddr` 更新已运行代理并注入账号 | 接管可以先启动，local loop 后启动；不应靠重启代理切换路由 |
 | 20 | 代理任务回收 | 停止超时后丢弃 `JoinHandle` | 超时后 `abort` 并等待；`Drop` 也取消任务 | 丢弃句柄不取消 Tokio 任务，会遗留监听端口 |
@@ -76,7 +76,7 @@ pub use self::proxy::{is_cursor_host, Routing as ProxyRouting, UPSTREAM_URL_HEAD
 | 31 | 读不出来的意图 / 外观 | 直接回默认值 | 仍是默认值，但拒绝文件与解析失败会带路径 `warn` | 缺文件是首次运行，静默；权限、I/O、JSON 损坏是故障，静默重置会让用户无法诊断 |
 | 32 | Agents Window（Glass）接管 | 无（上游只写 `settings.json`） | **已移除**（仅保留 IDE `settings.json` 与独立 `grokk` CLI 接管） | 向 Cursor 主进程注入代理环境变量会污染集成终端、Extension Host 等子进程并引入启动器/快捷方式/跨平台 daemon 回收复杂度；先移除 Agents Window 支持以保持主进程零代理环境变量注入 |
 | 33 | 结束 Cursor 的时机与范围 | 仅当 `settings.json` 尚未生效时 `pkill Cursor` | 与上游一致：仅在 enable 新建代理或 `settings.json` 尚未生效时结束 `Cursor`（加速重载设置）；disable 不结束 Cursor。测试 `HarnessPaths.live_cursor_session = false`，不碰真实会话 | 不再向 Cursor 主进程注入代理 env，也不托管 Glass daemon，无需捕获路径、等待退出、bootout launchd 或扫描 Windows detached `node.exe` |
-| 34 | 原生 `grok` CLI 接管（`grokk`） | 无 | 新增 `grok_cli.rs`：全平台统一在 `~/.cursor-byok-next/cli/bin/` 安装独立启动器 `grokk`（不修改/劫持原版 `grok`）。macOS/Linux 写可执行脚本 `grokk` 并在 `~/.zshrc`/`~/.bashrc` 按托管起止签名写入/移除 `PATH` 块；Windows 写 `grokk.cmd`（纯 `setlocal` + `findstr`，CMD 与 PowerShell 通用、不受 `ExecutionPolicy` 限制）及 `grokk`（Git Bash），并经 `windows.rs` 在 `HKCU\Environment\Path`（`REG_EXPAND_SZ`）注册/移除目录并广播 `WM_SETTINGCHANGE`。启动器运行时动态读取 `harness.json` 端口，仅为本次 `grok` 子进程覆写大小写 `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy` 与清洗后的 `NO_PROXY`/`no_proxy`，清除 `ALL_PROXY`/`all_proxy`，并注入 `NODE_USE_ENV_PROXY=1`/`NODE_USE_SYSTEM_CA=1`/`NODE_EXTRA_CA_CERTS`/`GROK_HTTP_COMPATIBILITY=http1.1`（未设真实凭据时补 `CURSOR_AUTH_TOKEN`）。同时 `backend/catalog.rs`（`AvailableModels`）与 `backend/analytics.rs`（`BootstrapStatsig`）按请求 `Content-Type` 兼容 Connect JSON | 原生 `grok` CLI 不读 `settings.json`、自带 Node 需显式 `NODE_USE_ENV_PROXY=1` 与 `NODE_EXTRA_CA_CERTS` 才能走代理并信任本机 CA、需 `GROK_HTTP_COMPATIBILITY=http1.1` 才会落到 `RunInferenceSSE` + `BidiAppend`，且原生 Rust 壳对 `AvailableModels`/`BootstrapStatsig` 发 Connect JSON。独立 `grokk` 命令可同时兼容 CMD / PowerShell / Git Bash / zsh / bash，且不污染全局 Node 进程与原版 `grok` |
+| 34 | 原生 `grok` CLI 接管（`grokk`） | 无 | 新增 `grok_cli.rs`：全平台统一在 `~/.alphaio-byok/cli/bin/` 安装独立启动器 `grokk`（不修改/劫持原版 `grok`）。macOS/Linux 写可执行脚本 `grokk` 并在 `~/.zshrc`/`~/.bashrc` 按托管起止签名写入/移除 `PATH` 块；Windows 写 `grokk.cmd`（纯 `setlocal` + `findstr`，CMD 与 PowerShell 通用、不受 `ExecutionPolicy` 限制）及 `grokk`（Git Bash），并经 `windows.rs` 在 `HKCU\Environment\Path`（`REG_EXPAND_SZ`）注册/移除目录并广播 `WM_SETTINGCHANGE`。启动器运行时动态读取 `harness.json` 端口，仅为本次 `grok` 子进程覆写大小写 `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy` 与清洗后的 `NO_PROXY`/`no_proxy`，清除 `ALL_PROXY`/`all_proxy`，并注入 `NODE_USE_ENV_PROXY=1`/`NODE_USE_SYSTEM_CA=1`/`NODE_EXTRA_CA_CERTS`/`GROK_HTTP_COMPATIBILITY=http1.1`（未设真实凭据时补 `CURSOR_AUTH_TOKEN`）。同时 `backend/catalog.rs`（`AvailableModels`）与 `backend/analytics.rs`（`BootstrapStatsig`）按请求 `Content-Type` 兼容 Connect JSON | 原生 `grok` CLI 不读 `settings.json`、自带 Node 需显式 `NODE_USE_ENV_PROXY=1` 与 `NODE_EXTRA_CA_CERTS` 才能走代理并信任本机 CA、需 `GROK_HTTP_COMPATIBILITY=http1.1` 才会落到 `RunInferenceSSE` + `BidiAppend`，且原生 Rust 壳对 `AvailableModels`/`BootstrapStatsig` 发 Connect JSON。独立 `grokk` 命令可同时兼容 CMD / PowerShell / Git Bash / zsh / bash，且不污染全局 Node 进程与原版 `grok` |
 | 35 | `http.noProxy` 保留与停用还原 | 启用时直接删除 `http.noProxy`，停用不还原 | 启用时在 `settings.rs` 保留用户的非 Cursor `http.noProxy` 条目（剔除 `*`、`*.cursor.sh`、`.sh` 等旁路项，兼容字符串与数组）并补全 `["localhost", "127.0.0.1", "::1"]`；首次写入前的原值与写入结果备份到 `harness.json`（`savedNoProxy`），停用或残留清理时仅当 `http.noProxy` 未被用户改写时原样还原，若期间被用户编辑则保留用户新值 | 直接删除 `http.noProxy` 会让回环与企业内网请求经过本地代理，且停用后永久丢失用户原配置；备份加变更比对既防止 `*.cursor.sh` 逃逸，又在停用后无损恢复 |
 | 36 | 非 Cursor 流量上游代理链式转发与超时 | `hudsucker` 默认直连且无建连超时 | 新增 `upstream_proxy.rs` 并在 `proxy.rs` 的 `CursorRelay::handle_request` 接管非 `*.cursor.sh` 的 `CONNECT` 与明文 HTTP 转发：读取进程环境并回退系统代理（macOS `scutil --proxy`、Windows WinINET `Internet Settings`），自动屏蔽本应用自身回环端口防自环；按原 `NO_PROXY` / CIDR / 回环规则决定直连或链式走上游 HTTP / SOCKS5（含认证）代理，强制 15s 建连超时，失败直接返回 502/504 而非静默 200 | Cursor / `grokk` 经本地代理访问外部域名（如 GitHub、npm、`api.x.ai`）时，在用户原本依赖 Clash / 企业代理的环境下直连会超时失败；上游链式转发+超时保证外部流量行为与接管前一致 |
 
@@ -120,7 +120,7 @@ settings 匹配    Degraded          Enabled    ← 残留设置 / 端口不符
 
 ### 2026-11-23：假接管与持续重连排查
 
-真实运行中，`~/.cursor-byok-next/harness.json` 为启用且 CA 已信任，`settings.json` 指向 `127.0.0.1:53922`，但 Cursor 对该端口持续报 `ECONNREFUSED`。临时生命周期探针确认代理已完整执行 `ProxyRuntime::start`，随后 `ProxyRuntime::drop` 又将其取消。入口在 `mount` 回调内构造 `Harness`，NSH 回收对应 JS 对象时也回收 Rust 所有者；TSX 的状态镜像却不会因此失效，所以出现“已接管”的假象。模块级单例修复后，同一端口保持监听，账号、Statsig、模型目录等 Cursor RPC 已进入本地 backend。
+真实运行中，`~/.alphaio-byok/harness.json` 为启用且 CA 已信任，`settings.json` 指向 `127.0.0.1:53922`，但 Cursor 对该端口持续报 `ECONNREFUSED`。临时生命周期探针确认代理已完整执行 `ProxyRuntime::start`，随后 `ProxyRuntime::drop` 又将其取消。入口在 `mount` 回调内构造 `Harness`，NSH 回收对应 JS 对象时也回收 Rust 所有者；TSX 的状态镜像却不会因此失效，所以出现“已接管”的假象。模块级单例修复后，同一端口保持监听，账号、Statsig、模型目录等 Cursor RPC 已进入本地 backend。
 
 验证边界：已验证真实 Cursor 的连接恢复和本地 RPC 路由；完整 BYOK 生成轮次仍需在 Cursor 中发送消息后验收。
 
@@ -130,8 +130,8 @@ settings 匹配    Degraded          Enabled    ← 残留设置 / 端口不符
 |---|---|---|
 | `settings.json` | `~/Library/Application Support/Cursor/User/settings.json`（同） | 同 |
 | `state.vscdb` | `…/User/globalStorage/state.vscdb`（同） | 同 |
-| CA 证书/私钥 | `~/.cursor-byok-v3/ca/{ca.crt,ca.key}` | `~/.cursor-byok-next/ca/{ca.crt,ca.key}` |
-| 意图与端口 | SQLite `cursor_takeover_enabled` + `network_ports` | `~/.cursor-byok-next/harness.json` |
+| CA 证书/私钥 | `~/.cursor-byok-v3/ca/{ca.crt,ca.key}` | `~/.alphaio-byok/ca/{ca.crt,ca.key}` |
+| 意图与端口 | SQLite `cursor_takeover_enabled` + `network_ports` | `~/.alphaio-byok/harness.json` |
 
 写入的 5 个托管键两侧完全一致，并对 `http.noProxy` 做清洗、补全回环排除与备份还原（见差异 #35）：
 
@@ -170,7 +170,7 @@ interface HarnessState {
 }
 ```
 
-类型由 Rust 生成（`.nsh/types/cursor-byok-next/native.d.ts`），Rust 侧的 `CaState` / `IntegrationState` 分别镜像 `harness::CaState` / `harness::IntegrationState`，映射在 `src/lib.rs` 的 `From` 实现里——只此一处翻译。
+类型由 Rust 生成（`.nsh/types/alphaio-byok/native.d.ts`），Rust 侧的 `CaState` / `IntegrationState` 分别镜像 `harness::CaState` / `harness::IntegrationState`，映射在 `src/lib.rs` 的 `From` 实现里——只此一处翻译。
 
 ## 验证
 

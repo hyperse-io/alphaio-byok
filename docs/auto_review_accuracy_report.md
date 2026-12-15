@@ -1,14 +1,14 @@
 # Auto-Review 模型准确率与性能评测报告
 
 > [!NOTE]
-> **评测结论先行**：当前配置的 `custom:local-magpie/openrouter/perplexity/pplx-decider-v1.3:free` 在 26 项覆盖全部安全策略通道的仿真评测中取得 **100.0%（26/26）Verdict 准确率**、**0 例边界犹豫样本**、**0 次超时/报错**，p50 延迟仅 **`440.9 ms`**（max `1030.2 ms`），且与 `~/.cursor-byok-next/calls.db` 中 **23 条历史真实调用（100% 完成、均值 `601.0 ms`）** 表现高度一致，可稳定胜任日常 Auto-Review 门控任务。
+> **评测结论先行**：当前配置的 `custom:local-magpie/openrouter/perplexity/pplx-decider-v1.3:free` 在 26 项覆盖全部安全策略通道的仿真评测中取得 **100.0%（26/26）Verdict 准确率**、**0 例边界犹豫样本**、**0 次超时/报错**，p50 延迟仅 **`440.9 ms`**（max `1030.2 ms`），且与 `~/.alphaio-byok/calls.db` 中 **23 条历史真实调用（100% 完成、均值 `601.0 ms`）** 表现高度一致，可稳定胜任日常 Auto-Review 门控任务。
 
 ---
 
 ## 1. 测试概述与生效链路
 
 - **评测时间**：2026-12-07 14:15（+08:00）
-- **配置来源**：[catalog.json](file:///Volumes/kaixia/Users/sandogeek/.cursor-byok-next/catalog.json) 与 [providers.json](file:///Volumes/kaixia/Users/sandogeek/.cursor-byok-next/providers.json)
+- **配置来源**：[catalog.json](file:///Volumes/kaixia/Users/sandogeek/.alphaio-byok/catalog.json) 与 [providers.json](file:///Volumes/kaixia/Users/sandogeek/.alphaio-byok/providers.json)
 - **配置模型 ID**：`custom:local-magpie/openrouter/perplexity/pplx-decider-v1.3:free`
 - **上游解析模型**：`perplexity/pplx-decider-v1.3-20261112`（Provider：`Perplexity`）
 - **本地协议与路由**：
@@ -105,7 +105,7 @@
 
 ## 6. 历史真实调用回溯（`calls.db` 横向对比）
 
-查询 [calls.db](file:///Volumes/kaixia/Users/sandogeek/.cursor-byok-next/calls.db) 的 `llm_calls` 表，共有 **89 条**历史 Auto-Review 记录。`pplx-decider-v1.3:free` 与其它曾用模型的实盘表现对比如下：
+查询 [calls.db](file:///Volumes/kaixia/Users/sandogeek/.alphaio-byok/calls.db) 的 `llm_calls` 表，共有 **89 条**历史 Auto-Review 记录。`pplx-decider-v1.3:free` 与其它曾用模型的实盘表现对比如下：
 
 | 模型 ID | 完成数 | 超时取消数（≈9.5s） | 完成率 | 完成均值耗时 | 耗时区间 (ms) | 平均输入 Token |
 |---|---:|---:|---:|---:|---|---:|

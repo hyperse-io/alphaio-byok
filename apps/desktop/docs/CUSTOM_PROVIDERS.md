@@ -45,7 +45,7 @@ apps/desktop/src/
 
 ## 与 Magpie 供应商系统的对照与差异
 
-| 维度 | Magpie 原版对照 | Cursor-BYOK-Next 实现 | 原因 |
+| 维度 | Magpie 原版对照 | AlphaIO BYOK 实现 | 原因 |
 |---|---|---|---|
 | 宿主归属 | 通过插件网关与套餐视图统一展示 | 独立 Rust `ProviderStore` 与 `Providers` 页面，与 `Plugins` 解耦 | 本阶段优先落地纯自定义供应商，避免与插件 VM 状态耦合 |
 | 协议适配 | 插件 JS 侧或独立适配器处理 | 共享 `providers/adapters/` 原生适配器（`openai-chat` / `openai-responses` / `anthropic` / `gemini`） | 与插件复用同一套请求编码、SSE 解析与敏感头过滤，消除重复逻辑 |
@@ -136,7 +136,7 @@ apps/desktop/src/
 
 未移植（只影响「判断准不准」，不影响「快不快」）：`missingV1`（404 后换 `/v1` 再问）、`NotAnAPIReply`（中转站网页回 200 不算答案）、400 的 `max_tokens`/`max_completion_tokens` 字段重试、Stop（中止整次探测）。
 
-验证：`cargo clippy -p nsh-app-cursor-byok-next --all-targets --all-features -- -D warnings` 全绿；`cargo test -p nsh-app-cursor-byok-next --lib providers::` 全绿。新增测试：`answers_at_the_first_word_without_reading_the_rest`（服务端 6s 后才结束的流，3s 内拿到答案）、`a_stream_error_inside_200_fails_the_probe`、`a_relay_that_refuses_the_stream_is_asked_whole`、`an_unreachable_host_is_said_once_per_run`、`picks_a_model_made_for_each_protocol`、`leaves_out_models_no_chat_probe_can_read`、`reads_the_first_word_of_a_stream`、`probe_body_asks_for_a_stream`。
+验证：`cargo clippy -p nsh-app-alphaio-byok --all-targets --all-features -- -D warnings` 全绿；`cargo test -p nsh-app-alphaio-byok --lib providers::` 全绿。新增测试：`answers_at_the_first_word_without_reading_the_rest`（服务端 6s 后才结束的流，3s 内拿到答案）、`a_stream_error_inside_200_fails_the_probe`、`a_relay_that_refuses_the_stream_is_asked_whole`、`an_unreachable_host_is_said_once_per_run`、`picks_a_model_made_for_each_protocol`、`leaves_out_models_no_chat_probe_can_read`、`reads_the_first_word_of_a_stream`、`probe_body_asks_for_a_stream`。
 
 ## 模型行右键菜单与草稿层（2026-12-04）
 
@@ -226,7 +226,7 @@ runtoken ✓
 
 已知限制：价格按「每 token」解释；若某上游 `/models` 直接给每百万价格会被放大 100 万倍，需在模型设置里手改。
 
-验证：`cargo test -p nsh-app-cursor-byok-next --lib providers::` 新增 `reads_the_capabilities_a_model_list_advertises`（窗口/输出/图片/价格/协议/档位）、`keeps_only_the_effort_depths_the_picker_knows_and_single_protocols`（档位过滤、单/多协议、无 fast）；`App.test.tsx` 新增「添加供应商时把 /models 的上下文与显示名预填进模型」。图片与协议预填由上述 Rust 单测覆盖（芯片上不再显示徽标）。`cargo clippy`、`deslop-please`、`nsh check`、`nsh test` 全绿。
+验证：`cargo test -p nsh-app-alphaio-byok --lib providers::` 新增 `reads_the_capabilities_a_model_list_advertises`（窗口/输出/图片/价格/协议/档位）、`keeps_only_the_effort_depths_the_picker_knows_and_single_protocols`（档位过滤、单/多协议、无 fast）；`App.test.tsx` 新增「添加供应商时把 /models 的上下文与显示名预填进模型」。图片与协议预填由上述 Rust 单测覆盖（芯片上不再显示徽标）。`cargo clippy`、`deslop-please`、`nsh check`、`nsh test` 全绿。
 
 ## 模型显示名不再拼供应商名（2026-12-05）
 
@@ -246,7 +246,7 @@ Cursor 的模型选择器已经按 vendor（`CatalogModel::provider_type`，即�
 
 ## 关键不变量
 
-1. **凭据原子持久化与 `0o600` 权限**：自定义供应商配置落盘到 `~/.cursor-byok-next/providers.json`，经 `storage::write_with_mode(..., 0o600)` 临时文件写入后原子替换；文件大小上限 16 MiB。
+1. **凭据原子持久化与 `0o600` 权限**：自定义供应商配置落盘到 `~/.alphaio-byok/providers.json`，经 `storage::write_with_mode(..., 0o600)` 临时文件写入后原子替换；文件大小上限 16 MiB。
 2. **明文密钥不跨边界**：
    - `ProviderKeyRecord` 手写脱敏 `Debug`（不打印 `secret` 明文）。
    - `#[class] Providers` 返回的 `ProviderKeyView` 仅含 `maskedSecret`（不超过 8 个字符返回 `••••`，否则为前 4 + `…` + 后 4 个字符）；TSX 列表开启「账号打码」时进一步统一显示 `••••••`。

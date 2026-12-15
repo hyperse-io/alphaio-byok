@@ -64,12 +64,12 @@ cursor-byok/apps/desktop/src/features/home/     apps/desktop/src/screens/
 5. 显式 `bucketMs` 下限 1 分钟，最多 1440 桶；否则按时长在分钟 / 小时 / 天之间选择，最多 60 桶。
 6. 模型过滤为空表示不过滤；非空则 `model_hash IN json_each(...)`。
 7. 读取失败返回空概览，不向 UI 抛状态查询错误。
-8. 测试用临时目录，不读 `~/.cursor-byok-next`。
+8. 测试用临时目录，不读 `~/.alphaio-byok`。
 
 ## 验证
 
 ```sh
-cargo test -p nsh-app-cursor-byok-next --lib calls::overview
+cargo test -p nsh-app-alphaio-byok --lib calls::overview
 cd apps/desktop && nsh check && nsh test
 nsh test test-fixtures/Visual.test.tsx --target macos
 ```

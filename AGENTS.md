@@ -1,4 +1,4 @@
-# Cursor-BYOK-Next 开发约定
+# AlphaIO BYOK 开发约定
 
 ## 接管不变量
 
@@ -15,7 +15,7 @@
 
 ```text
 apps/desktop/                    # NSH 桌面应用；App.tsx 恢复界面偏好后挂载
-├── src/lib.rs                   # Rust → TSX 原生接口：cursor-byok-next/native
+├── src/lib.rs                   # Rust → TSX 原生接口：alphaio-byok/native
 ├── src/harness/                 # 接管生命周期、CA、代理与 Cursor 文件
 ├── src/backend/                 # 接管后接收 Cursor 请求的本地 HTTP 服务
 ├── src/loop_service/            # 将客户端 Agent loop 接到配置的供应商
@@ -32,15 +32,15 @@ protocols/cursor/                 # Cursor protobuf 定义
 
 - **状态只有一个所有者。** Rust 管协议、文件、套接字、数据库和代理；TSX 管展示与交互。Rust getter 不触发重绘，TSX 用 signal 镜像，写入一律调用原生方法。
 - **界面**：用户可见文案只放 `apps/desktop/locales/`，TSX 用 `t()`，Rust 用 `t!`。Windows 隐藏标题栏后不预留整条顶部空间，也不在右上角系统窗口按钮区域放控件。
-- **生成物**：改 Rust 导出签名后，在 `apps/desktop/` 运行 `nsh check` 重新生成 `.nsh/types/cursor-byok-next/native.d.ts`，不要手改。prost 产物留在 `src/protocol/.generated/`，不改用 `OUT_DIR`；生成代码的 lint 豁免只放在 `src/protocol/proto.rs` 的 `include!` 外层。
+- **生成物**：改 Rust 导出签名后，在 `apps/desktop/` 运行 `nsh check` 重新生成 `.nsh/types/alphaio-byok/native.d.ts`，不要手改。prost 产物留在 `src/protocol/.generated/`，不改用 `OUT_DIR`；生成代码的 lint 豁免只放在 `src/protocol/proto.rs` 的 `include!` 外层。
 - **技能**：NSH 开发查 [.agents/skills/nsh](.agents/skills/nsh/SKILL.md)，界面改动先读[设计指南](.agents/skills/nsh-design-guides/SKILL.md)。两者是只读参考；升级时用 [nsh-upgrade](.agents/skills/nsh-upgrade/SKILL.md) 按固定版本同步。
 
 ## 移植与命名
 
 - 接管的上游参照是同一工作区 `cursor-byok` 仓库中的 `server/src/local_app/`。每一步移植都在 [apps/desktop/docs/](apps/desktop/docs/) 对应文档记录目录映射、不变量，并在差异表中逐行说明与上游不同之处及原因。差异不得削弱不变量；上游已测行为必须有本仓库对应测试。
 - 字段由谁写、谁读、可能取值和证据放在 [docs/protocol/](docs/protocol/README.md)，不混入移植记录。动效只体现在代码与设计清单，不另写 Motion inventory。
-- 应用名和窗口标题用 `Cursor-BYOK-Next`，Bundle ID 用 `dev.cursorbyoknext.app`，crate 用 `nsh-app-cursor-byok-next`。上游名 `cursor-byok` 只标识移植来源，不作本应用标识。
-- 默认数据目录：发布版 `~/.cursor-byok-next/`，开发版 `~/.cursor-byok-next-dev/`，不回退到旧目录。CA 主题为 `CN=Cursor-BYOK-Next Local CA, O=Cursor-BYOK-Next`；Linux 锚文件为 `cursor-byok-next-local-ca.crt`。
+- 应用名和窗口标题用 `AlphaIO BYOK`，Bundle ID 用 `io.alphaio.byok`，crate 用 `nsh-app-alphaio-byok`，归档名用 `AlphaIO-BYOK`，仓库为 [`hyperse-io/alphaio-byok`](https://github.com/hyperse-io/alphaio-byok)。上游 `cursor-byok` 只标识移植来源，不作本应用标识。
+- 默认数据目录：发布版 `~/.alphaio-byok/`，开发版 `~/.alphaio-byok-dev/`，不回退到旧目录。CA 主题为 `CN=AlphaIO BYOK Local CA, O=AlphaIO BYOK`；Linux 锚文件为 `alphaio-byok-local-ca.crt`。
 
 ## 验证与发布
 
@@ -52,7 +52,7 @@ cargo fmt --all
 cargo check --workspace --all-targets
 cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 deslop-please --all-features
-cargo test --locked --workspace --all-targets --exclude nsh-app-cursor-byok-next
+cargo test --locked --workspace --all-targets --exclude nsh-app-alphaio-byok
 
 # 桌面应用
 cd apps/desktop

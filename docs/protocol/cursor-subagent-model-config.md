@@ -284,7 +284,7 @@ rg -n '"parent_requested_model_name"' docs/local_sample.json
 # 6) 本仓库
 rg -n 'subagent_model_config|parent_requested_model_name|selected_subagent_models' \
    apps/desktop/src/loop_service/inference/mod.rs
-cargo test -p nsh-app-cursor-byok-next --lib subagent
+cargo test -p nsh-app-alphaio-byok --lib subagent
 ```
 
 ## 关联

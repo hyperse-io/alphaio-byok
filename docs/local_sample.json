@@ -10,7 +10,7 @@
     "message": {
       "run_ready": {
         "resolved_model": {
-          "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+          "model_id": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
           "parameters": [
             {
               "id": "context",
@@ -101,67 +101,67 @@
             "force_policy": "none",
             "models": [
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6-astra",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6-astra",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-astra",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-astra",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-sol",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/aihub-openai/gpt-6.2-sol",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-sol",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-sol",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-astra",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/ooioo/gpt-6.2-astra",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-sonnet-5-5",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-sonnet-5-5",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-opus-5-5",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/runtoken/claude-opus-5-5",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.7",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.7",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/deepseek-v4.1-flash-1017",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/deepseek-v4.1-flash-1017",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/kimi-k3.1-pro",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/kimi-k3.1-pro",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/glm-5.3",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/codearts/glm-5.3",
                 "advertised": true,
                 "valid": true
               },
               {
-                "slug": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash",
+                "slug": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash",
                 "advertised": true,
                 "valid": true
               },
@@ -225,15 +225,15 @@
               {
                 "subagent_type": "explore",
                 "kind": "model",
-                "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash"
+                "model_id": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/dumate/deepseek-v41-flash"
               }
             ],
-            "parent_requested_model_name": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
+            "parent_requested_model_name": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
           }
         },
         "summarization": {
           "model": {
-            "model_id": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+            "model_id": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
             "parameters": [
               {
                 "id": "context",
@@ -924,17 +924,17 @@
         "response": {
           "response_info": {
             "id": "msg_ead1bbb4-37cc-48d8-88ae-83dea93dfe91",
-            "model": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
+            "model": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6",
             "created_at": "1796284554062",
             "messages": [
               {
                 "id": "msg_ead1bbb4-37cc-48d8-88ae-83dea93dfe91",
                 "role": "INFERENCE_MESSAGE_ROLE_ASSISTANT",
-                "content": "你好。需要我帮你做什么？可以是 Cursor-BYOK-Next 的移植、代码、文档，或其他问题。",
+                "content": "你好。需要我帮你做什么？可以是 AlphaIO BYOK 的移植、代码、文档，或其他问题。",
                 "reasoning_parts": [
                   {
                     "text": "The user sent a greeting.",
-                    "model_name": "plugin:dev.cursorbyoknext.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
+                    "model_name": "plugin:io.alphaio.byok.plugins.magpie/magpie/4e7aa77d-34fc-4613-b186-4432c93b3242/grok/grok-4.6"
                   }
                 ],
                 "anthropic_native_content": "{\"provider_kind\":\"openai_responses\",\"value\":{\"items\":[{\"encrypted_content\":\"HTMJAYDwgcUCQHoJPTmB4Qe+Pq/T+FxFBylYM1cSRGYpcAWBFmwDF4tNB7YhHPSPQCQ8qmN81J+kk3hjaP8765TaJqQ6HUwcGyY+sVhontAsJtdhEg8qJ69M3Q2Z6nTy+8N9KGXjmdjtVryoI0V8Eu1UJEFNi7GaMApUwDMr+zLfttTtcYgImLAJscNuq3rVaQ96+F4aPzM5stR1kjOIQOxMU20xOXK2+oQCE3GI0hBnp4tb9KaSOodbC/sWLvLqx7Tpc5KpC7RWeGY20UhJWKSVmq3FKBZvUGWbF/1pgFQHMlgEPNUVWuh/eqAsG66tvtleKQ\",\"id\":\"rs_d449c1e1-24b7-937c-ba04-f4d24958aa3d\",\"status\":\"completed\",\"summary\":[{\"text\":\"The user sent a greeting.\",\"type\":\"summary_text\"}],\"type\":\"reasoning\"}]}}"

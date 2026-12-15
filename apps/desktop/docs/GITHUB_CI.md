@@ -8,7 +8,7 @@
 ## 目录映射
 
 ```text
-cursor-byok/.github/                          cursor-byok-nsh/.github/
+cursor-byok/.github/                          alphaio-byok/.github/
 ├── workflows/ci.yml            127  4 个 job   workflows/ci.yml       仓库检查 / 三平台 Rust / 按范围打包
 ├── workflows/release.yml       355  Tauri     workflows/release.yml  5 平台并行 nsh package + 复用 CI 产物 + 签名清单
 ├── scripts/check-release.mjs    55             scripts/check-release.mjs  应用版本、NSH 与 Rust 工具链对齐
@@ -44,7 +44,7 @@ cursor-byok/.github/                          cursor-byok-nsh/.github/
 根文件：
 
 ```text
-cursor-byok/                    cursor-byok-nsh/
+cursor-byok/                    alphaio-byok/
 ├── LICENSE            21 MIT     LICENSE             20 MIT（版权行改为 sandogeek）
 ├── THIRD-PARTY-LICENSES.md 29    THIRD-PARTY-LICENSES.md 33（保留 leehainuo + leookun 两条 MIT）
 └── SECURITY.md        13         SECURITY.md         17（改为本仓库实际能力：CA、代理、密钥、签名清单）
@@ -65,7 +65,7 @@ push / PR / workflow_dispatch
     ├── repository（ubuntu，5 min → 10 min）
     │   ├── node .github/scripts/check-release.mjs
     │   │   ├── nsh.json version 是稳定 SemVer，build 是正整数
-    │   │   ├── .github/release-notes/<version>.md 存在且首行是 "# Cursor-BYOK-Next v<version>"
+    │   │   ├── .github/release-notes/<version>.md 存在且首行是 "# AlphaIO BYOK v<version>"
     │   │   ├── nsh.json name / id 固定；updater.github / updater.publicKey 形状正确
     │   │   ├── nsh.json、apps/desktop/Cargo.toml 与 Cargo.lock 的桌面版本相同
     │   │   ├── nsh-core、nsh-base、rust-toolchain.toml 与两个 workflow 对应版本一致
@@ -79,7 +79,7 @@ push / PR / workflow_dispatch
     │   ├── cargo fmt --all -- --check（仅 Linux）
     │   ├── cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
     │   ├── deslop-please --all-features
-    │   ├── cargo test --locked --workspace --all-targets --exclude nsh-app-cursor-byok-next（仅 Linux）
+    │   ├── cargo test --locked --workspace --all-targets --exclude nsh-app-alphaio-byok（仅 Linux）
     │   ├── cd apps/desktop && nsh check / nsh build / nsh test（test 仅 Linux，写 JUnit）
     │   └── main 缓存未精确命中时裁剪后保存；测试失败但已生成报告也可保存依赖，保留失败退出码
     └── package（smoke 仅 Linux x86_64；full 并行验证以下五个平台，60 min）
@@ -135,13 +135,13 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 | `release.yml` 的平台矩阵 | 4 项（linux-x86_64 / windows-x86_64 / macos-aarch64 / macos-x86_64）× 各自 runner | 5 项并行（`macos-aarch64` / `macos-x86_64` / `linux-x86_64` / `linux-aarch64` / `windows-x86_64`） | `nsh 0.7.2` 的 `nsh package --target macos` 默认只打宿主机架构（需 `--arch x86_64` 才打 Intel），`--target linux` 也只打宿主机架构（`linux-aarch64` 需 `ubuntu-24.04-arm`）。拆成 5 个并行 job 既补齐五平台归档，也避免单台 `macos-15` 串行编两份架构。 |
 | `package-desktop` + `clean-nsh-target.mjs` | 无 | 共用打包、按 profile 隔离缓存、裁剪自研产物 | NSH 独立工作区缓存 `apps/desktop/.nsh/rust` 与 `apps/desktop/target`；根 `target` 由 rust-cache 管理。`nsh-pkg-v3-*` 保留正式优化，`nsh-smoke-v1-*` 降低试打包编译成本，`nsh-check-v2-*` 供检查使用。只在 main 回写大缓存，依赖哈希忽略本地版本变化。 |
 | `release.yml` 拓扑与复用 | 串行调用，不复用 CI 产物 | `checks` 与 `publish` 并行，分开判断是否需要检查和构建 | 调用的工作流继承调用方事件，故显式使用 `skip_package: true`。纯文档、试打包和过期产物均不能直接发布；只有完整检查和五平台产物都可复用时才跳过两者。 |
-| `ci.yml` / `package-desktop` 平台加速 | Linux 用默认 `ld` 并安装未使用的 WebKitGTK/GStreamer；Windows 默认开启 Defender | Linux 仅装 `libgtk-4-dev` + `mold`；Windows 尝试关闭 Defender 实时扫描；仅上传单平台版本归档 | 本应用未使用 `WebView` 或 `Sound`，省去约 45 秒 `apt` 安装且用 `mold` 提速链接；`package`/`publish` 只上传 `Cursor-BYOK-Next-*-<platform>.*`，避免多架构在 `merge-multiple` 时互相覆盖通用名包与目录。 |
+| `ci.yml` / `package-desktop` 平台加速 | Linux 用默认 `ld` 并安装未使用的 WebKitGTK/GStreamer；Windows 默认开启 Defender | Linux 仅装 `libgtk-4-dev` + `mold`；Windows 尝试关闭 Defender 实时扫描；仅上传单平台版本归档 | 本应用未使用 `WebView` 或 `Sound`，省去约 45 秒 `apt` 安装且用 `mold` 提速链接；`package`/`publish` 只上传 `AlphaIO-BYOK-*-<platform>.*`，避免多架构在 `merge-multiple` 时互相覆盖通用名包与目录。 |
 | `ci-plan.mjs` | 分散在矩阵 `platform` 字段 | 集中定义五平台 | 试打包、正式打包、归档校验、本机探针和下载表共用同一列表，避免漂移。 |
 | macOS DMG 单独重命名上传 | 有 | 无 | `nsh package --target macos` 产出 `.app` 与 updater 归档；没有 DMG，也没有第二套命名。 |
 | 更新签名 | `TAURI_SIGNING_PRIVATE_KEY`（minisign） | `NSH_UPDATE_KEY`（Ed25519，`nsh keygen`） | nsh updater 的密钥模型；公钥写进 `nsh.json` 的 `updater.publicKey`。 |
 | 上传顺序 | tauri-action 一次性上传 | 先归档，再 `latest.json.sig`，最后 `latest.json` | 客户端读 `releases/latest/download/latest.json`；清单先到、归档未到会让客户端校验失败。 |
 | dependabot | github-actions + npm(apps/desktop) + cargo | github-actions + cargo | 桌面应用不使用 npm；cargo 新增 `nsh` 分组（`nsh` / `nsh-*`），因为 CLI 版本必须跟着一起动。 |
-| release-notes | 每个版本一份，标题 `# Cursor BYOK v<version>` | 同，标题 `# Cursor-BYOK-Next v<version>` | `check-release.mjs` 用标题对齐 `nsh.json` 版本。 |
+| release-notes | 每个版本一份，标题 `# Cursor BYOK v<version>` | 同，标题 `# AlphaIO BYOK v<version>` | `check-release.mjs` 用标题对齐 `nsh.json` 版本。 |
 | 应用内更新 | 前端 `updateStore.ts` + Tauri updater 命令 | `src/screens/updates.ts` + `UpdateDialog.tsx` + `nsh/updater` + 系统设置“更新”卡片 | Rust 侧拥有更新状态（`nsh/updater` 一次只跑一个检查/下载），TSX 只镜像 signal；字段名沿用 nsh 的 `AppUpdate`。检查到新版本（启动或设置页「检查更新」）弹出 `UpdateDialog`：标题 / 自当前版本以来的说明 + `ui/Markdown`（`nsh/base` `TextView`）渲染清单里的 Markdown notes，「稍后」关掉弹窗但保留已发现的版本，「查看更新内容」可再打开。「重启以更新」下载后立刻 `installAndRestart`，不再等退出。 |
 
 ## 必须保持的不变量
@@ -159,7 +159,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 
 ## 与上游不同、且本仓库特有的约束
 
-- **`NSH_UPDATE_KEY` 需要用户自己配。** 本机密钥在 `~/.nsh-keys/cursor-byok-nsh/update.{pub,secret}`；`.pub` 已写进 `apps/desktop/nsh.json`，`.secret` 通过 `gh secret set NSH_UPDATE_KEY < ~/.nsh-keys/cursor-byok-nsh/update.secret` 配到仓库。丢失 `.secret` 只能换钥并重新发布一个应用构建（公钥写在已安装的应用里）。
+- **`NSH_UPDATE_KEY` 需要用户自己配。** 本机密钥在 `~/.nsh-keys/alphaio-byok/update.{pub,secret}`；`.pub` 已写进 `apps/desktop/nsh.json`，`.secret` 通过 `gh secret set NSH_UPDATE_KEY < ~/.nsh-keys/alphaio-byok/update.secret` 配到仓库。丢失 `.secret` 只能换钥并重新发布一个应用构建（公钥写在已安装的应用里）。
 - **macOS 归档未公证。** `nsh package --target macos` 是 ad hoc 签名；Gatekeeper 可能要求用户确认首次启动，`SECURITY.md` 里写明。
 - **Linux 与 Windows 的归档在同一 workflow 里跨 runner 汇总。** 因此 `finalize` 必须在 ubuntu 上跑 `nsh`（CLI 的 update-manifest 是跨平台的），不能用发布机本地的 CLI 版本。
 
@@ -179,7 +179,7 @@ npm run preflight
 # 清单半步：用 nsh package 的产物跑 finalize 的核心
 nsh package --target macos -o "$TMPDIR/out"     # 本机会写 macos-aarch64 与 macos-x86_64 两个归档
 # 其余平台的归档可以先用占位文件，只验证清单/校验逻辑
-.github/scripts/local-release-probe.sh ~/.nsh-keys/cursor-byok-nsh/update.secret "$TMPDIR/out"
+.github/scripts/local-release-probe.sh ~/.nsh-keys/alphaio-byok/update.secret "$TMPDIR/out"
 ```
 
-`nsh package` 与 `nsh update-manifest` 的结果都已在本机跑通：归档名是 `Cursor-BYOK-Next-<version>-<platform>.<ext>`，清单 `platforms` 的 key 是 `nsh_updater::platform()` 的 `<os>-<arch>`，五个平台齐全。
+`nsh package` 与 `nsh update-manifest` 的结果都已在本机跑通：归档名是 `AlphaIO-BYOK-<version>-<platform>.<ext>`，清单 `platforms` 的 key 是 `nsh_updater::platform()` 的 `<os>-<arch>`，五个平台齐全。

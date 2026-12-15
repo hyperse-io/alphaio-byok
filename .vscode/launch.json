@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Attach: Cursor-BYOK-Next (nsh host)",
+      "name": "Attach: AlphaIO BYOK (nsh host)",
       "type": "lldb",
       "request": "attach",
       "program": "${workspaceFolder}/apps/desktop/target/debug/nsh-app-alphaio-byok-macos-host",
@@ -30,7 +30,7 @@
         ],
         "cwd": "${workspaceFolder}",
         "filter": {
-          "name": "nsh_app_cursor_byok_next",
+          "name": "nsh_app_alphaio_byok",
           "kind": "lib"
         }
       },

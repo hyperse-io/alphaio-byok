@@ -23,7 +23,7 @@ cursor-byok/apps/desktop/src/features/calls/    apps/desktop/src/screens/
 └── CallDetails.tsx / CallDetailsPage.tsx       CallDetails.tsx      字段、请求 JSON、响应流
 ```
 
-行数为上游 `wc -l` 对照；数据库文件在 `~/.cursor-byok-next/calls.db`。
+行数为上游 `wc -l` 对照；数据库文件在 `~/.alphaio-byok/calls.db`。
 
 ## 主路径
 
@@ -74,7 +74,7 @@ InvokeModel
 5. 一次插件调用只认领首个上游 HTTP 请求。
 6. `details` 清理只删请求和响应块并复位截断标志；`all` 删全部调用摘要。
 7. 读取接口失败返回空列表/`degraded`，不向 UI 抛状态查询错误；详情不存在返回 `null`。
-8. 测试用临时目录，不读 `~/.cursor-byok-next` 或真实 Cursor 路径。
+8. 测试用临时目录，不读 `~/.alphaio-byok` 或真实 Cursor 路径。
 9. 凭证、`privateData` 不进 UI、日志和测试快照。
 10. 列表只在最新版本仍有效时应用查询结果；手动操作使旧轮询失效，页面卸载后不再写 signal。
 11. 新调用启动时按 `created_at_ms DESC, rowid DESC` 清理 1000 名之外的旧调用，外键级联删除其详细内容。
@@ -83,7 +83,7 @@ InvokeModel
 ## 验证
 
 ```sh
-cargo test -p nsh-app-cursor-byok-next --lib
+cargo test -p nsh-app-alphaio-byok --lib
 cd apps/desktop && nsh check && nsh test
 nsh test test-fixtures/Visual.test.tsx --target macos
 ```

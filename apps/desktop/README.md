@@ -1,7 +1,9 @@
-# Cursor-BYOK-Next desktop app
+# AlphaIO BYOK desktop app
+
+Repository: [hyperse-io/alphaio-byok](https://github.com/hyperse-io/alphaio-byok).
 
 An NSH mixed app: `App.tsx` is the entry (TSX), and this directory is also the Rust
-crate (`nsh.json` `"rust": "."`) behind `cursor-byok-next/native`. The crate owns
+crate (`nsh.json` `"rust": "."`) behind `alphaio-byok/native`. The crate owns
 the proxy, CA, local loop, custom providers and call log; the TSX screens mirror that state.
 
 ```sh
@@ -15,6 +17,6 @@ See the repository [README](../../README.md) for what the app does, and `docs/` 
 the port records: each step's directory mapping, deliberate differences from
 upstream, and the invariants it preserves.
 
-`nsh check` regenerates `.nsh/types/cursor-byok-next/native.d.ts` from `src/lib.rs`;
+`nsh check` regenerates `.nsh/types/alphaio-byok/native.d.ts` from `src/lib.rs`;
 that file is generated and not committed. NSH's declarations and guides come from
 the `nsh` CLI (0.9.0); the `nsh-*` dependencies in `Cargo.toml` are pinned to exactly that version.

@@ -1,8 +1,8 @@
 # Third-Party Licenses
 
-## Cursor BYOK
+## Upstream takeover (cursor-byok)
 
-Cursor-BYOK-Next ports the local takeover of [cursor-byok](https://github.com/hainuoli/cursor-byok), which is based on [leookun/cursor-byok](https://github.com/leookun/cursor-byok). That code remains subject to the following MIT License.
+[AlphaIO BYOK](https://github.com/hyperse-io/alphaio-byok) ports the local takeover of [cursor-byok](https://github.com/hainuoli/cursor-byok), which is based on [leookun/cursor-byok](https://github.com/leookun/cursor-byok). That code remains subject to the following MIT License.
 
 ```text
 MIT License

@@ -10,19 +10,19 @@
     },
     {
       "label": "Run: dev (nsh run)",
-      "detail": "nsh run against the isolated dev data directory (~/.cursor-byok-next-dev): its own CA, storage keys and harness state, and no real takeover of the installed Cursor.",
+      "detail": "nsh run against the isolated dev data directory (~/.alphaio-byok-dev): its own CA, storage keys and harness state, and no real takeover of the installed Cursor.",
       "type": "shell",
       "command": "nsh",
       "args": ["run"],
       "options": {
         "cwd": "${workspaceFolder}/apps/desktop",
-        "env": { "CURSOR_BYOK_NEXT_DATA_DIR": "${userHome}/.cursor-byok-next-dev" }
+        "env": { "ALPHAIO_BYOK_DATA_DIR": "${userHome}/.alphaio-byok-dev" }
       },
       "problemMatcher": []
     },
     {
       "label": "Run: production takeover (nsh run)",
-      "detail": "Quits the running packaged app (正式版), then runs the dev build against the real production data directory (~/.cursor-byok-next) so it actually takes over the installed Cursor; on exit it asks whether to relaunch the packaged app.",
+      "detail": "Quits the running packaged app (正式版), then runs the dev build against the real production data directory (~/.alphaio-byok) so it actually takes over the installed Cursor; on exit it asks whether to relaunch the packaged app.",
       "type": "shell",
       "command": "node",
       "args": ["scripts/run-production-takeover.mjs"],
@@ -40,7 +40,7 @@
     },
     {
       "label": "Package: macOS .app",
-      "detail": "Ad hoc signed Cursor-BYOK-Next.app (plus the updater archive) in apps/desktop/.nsh/out.",
+      "detail": "Ad hoc signed AlphaIO BYOK.app (plus the updater archive) in apps/desktop/.nsh/out.",
       "type": "shell",
       "command": "nsh",
       "args": [

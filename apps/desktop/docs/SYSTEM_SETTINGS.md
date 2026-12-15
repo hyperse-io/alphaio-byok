@@ -89,21 +89,21 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 │   ├── 默认 `system`：根视图挂载 `font-win`（`Segoe UI Variable Text, Segoe UI Variable, Segoe UI, Microsoft YaHei UI, Microsoft YaHei`），并在系统字体模式下将页/分组/弹窗标题字重映射为 `font-bold`（700）以对齐中英文字重；macOS / Linux 保持系统默认字体不变
 │   └── 可选 `enhanced`：点击「增强字体」由 Rust `Desktop.installEnhancedFont` 从 CDN 镜像按需下载并校验 `NotoSansSC[wght].ttf`，原子写入 `<data_dir>/fonts/`，TSX 调 `registerFont` 后切换 `font-win-enhanced`；下次启动由 `App.tsx` 在 `mount()` 前调用 `restoreInterfaceFont` 预加载，支持一键清理缓存并退回 `system`
 ├── 开发态隔离（`appInfo().development` 与 `storage::data_dir()`）
-│   ├── 数据目录解析优先级：`CURSOR_BYOK_NEXT_DATA_DIR` > 开发构建/开发宿主 `~/.cursor-byok-next-dev` > 打包版 `~/.cursor-byok-next`
+│   ├── 数据目录解析优先级：`ALPHAIO_BYOK_DATA_DIR` > 开发构建/开发宿主 `~/.alphaio-byok-dev` > 打包版 `~/.alphaio-byok`
 │   ├── 目录级实例锁 `<data_dir>/instance.lock`：同目录已有运行中实例时禁止自动恢复接管
 │   ├── 开发壳行为：窗口标题带 `(Dev)`、不注册托盘、忽略 `silentStart`、点关闭直接退出不隐藏、不调用 `Desktop.restore()`
-│   └── NSH Storage 键隔离：开发态使用 `cursor-byok-next:appearance:dev` / `cursor-byok-next:locale:dev`
+│   └── NSH Storage 键隔离：开发态使用 `alphaio-byok:appearance:dev` / `alphaio-byok:locale:dev`
 ├── 更新
 │   ├── `updates.ts` 持有全部更新状态与调度：`updateState`、`updateDialogOpen`、`autoUpdateCheck`、`acknowledgedVersion`、`lastCheckedAt`
 │   ├── 启动（非 dev）、每 30 分钟心跳（校验 6 小时壁钟间隔）与窗口聚焦 `focusChange` 执行 `quiet: true` 后台检查：不弹 `UpdateDialog`，失败时保留已有更新状态
 │   ├── 发现未读版本（`version !== acknowledgedVersion`）时点亮侧栏「系统设置」`NotificationDot`（附加无障碍提示）与托盘 `Tray.set` 菜单/小红点；红点存在时首次点击进入设置页自动切换到「关于」分类直达更新卡片并标记已读消隐红点（保留设置页更新卡片与托盘菜单入口），之后无红点时再次进入恢复默认「全部」分类；打开/关闭更新弹窗同样标记已读
-│   ├── 手动点击「检查更新」或托盘「发现新版本…」直接弹出 `UpdateDialog`；设置页「自动检查更新」开关写入 NSH Storage（`cursor-byok-next:updates:autoCheck`）
+│   ├── 手动点击「检查更新」或托盘「发现新版本…」直接弹出 `UpdateDialog`；设置页「自动检查更新」开关写入 NSH Storage（`alphaio-byok:updates:autoCheck`）
 │   ├── 点击「重启以更新」后，`UpdateDialog` 通过 `Dialog.footerBanner` 在滚动区外、底部按钮上方固定展示 `Progress` 进度条、可读字节与百分比（设置页更新卡片复用同一 `UpdateStatusBanner`），连接阶段显示不确定进度，下载/安装失败时保留已发现版本以便直接重试
 │   └── 开发态 `nsh/updater` 直接返回 `null`，不发请求，也不启动调度器
 └── 关于 → dataDir（只读）+ 复制 → Clipboard.writeText
 
 持久化
-├── ~/.cursor-byok-next/（开发态默认 ~/.cursor-byok-next-dev/，可用 CURSOR_BYOK_NEXT_DATA_DIR 覆盖）
+├── ~/.alphaio-byok/（开发态默认 ~/.alphaio-byok-dev/，可用 ALPHAIO_BYOK_DATA_DIR 覆盖）
 │   ├── instance.lock                  进程级文件排他锁（记录 PID / dataDir）
 │   ├── harness.json                   enabled / proxyPort / preferredPort（可选 feature `cursor-capture` 时还有 captureEnabled）
 │   ├── grok_cli.json                  grokk 辅助调用开关（promptSuggestions / turnSummary / titleRefresh / sessionRecap）、模型覆盖（promptSuggestionsModel / sessionSummaryModel）与可选思考强度（promptSuggestionsReasoningEffort / sessionSummaryReasoningEffort）
@@ -112,7 +112,7 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 │   ├── fonts/NotoSansSC[wght].ttf     Windows 可选增强界面字体缓存（按需下载）
 │   └── calls.db                       service_settings.llm_detailed_logging + 调用表
 ├── 系统登录项                         macOS SMAppService.mainApp / Windows HKCU Run / Linux XDG autostart
-└── NSH Storage                        cursor-byok-next:appearance / :locale / :updates:{autoCheck,acknowledgedVersion,lastCheckedAt}（开发态后缀 :dev）
+└── NSH Storage                        alphaio-byok:appearance / :locale / :updates:{autoCheck,acknowledgedVersion,lastCheckedAt}（开发态后缀 :dev）
 ```
 
 `preferredPort` 与 `proxyPort` 分开存：前者是用户意图（`null` 表示没选过，`0` 表示这次由系统挑），后者是上次实际绑定的端口。传入 `null` 表示清掉选择，下次沿用上次绑定；传入 `0` 则即使上次绑过固定端口，下次也会重新让 OS 挑——两者不会互相顶掉。
@@ -162,7 +162,7 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 | 11 | 语言 | 自建 i18n store + 系统语言标签 | `nsh/i18n` + `nsh` Storage 键 | `I18N.md` 已定；设置页复用侧栏同一实现，不复制第二份 |
 | 12 | 主题 | `themeIds` + localStorage + `data-theme` | `setColorScheme("system"|"light"|"dark")` + Storage，另经 `Desktop.setAppearance` 把同一选择交给原生标题栏 | NSH 原生外观：`dark:` 类、组件主题和平台控件一起跟随，不需要 DOM dataset；但 NSH 的 `setColorScheme` 只设置根视图与它自己开的窗口，不设置主窗口所属的 `NSApplication`，系统标题栏会停在系统外观（见 12a） |
 | 12a | 原生标题栏外观 | Tauri `titleBarStyle: Overlay` + 窗口 `background_color`，标题栏跟窗口背景走 | 标题栏本身已隐藏（`nsh.json` 的 `"window"."titleBar"."style": "hidden"`，见 `CURSOR_UI.md` 差异表）；`src/desktop.rs` 的 `set_app_appearance` 只在 macOS 设 `NSApplication.appearance`（`nil` = 跟随系统），其他平台 no-op | 标题栏隐藏后不再有「标题栏跟不跟窗口背景」的问题，剩下的是交通灯与窗口边框的外观：`NSApplication` 的外观是它各窗口的默认值，主窗口没有自己的外观，所以跟随它；这是 NSH 边界之外的唯一缺口，只能在 Rust 侧补。失败只记日志，不撤销已应用的外观选择 |
-| 13 | 数据目录 | 无此信息 | 「关于」显示 `dataDir` 并可复制 | 用户排查接管 / 插件问题需要知道 `~/.cursor-byok-next` 在哪；该值由 Rust 提供，TSX 不拼路径 |
+| 13 | 数据目录 | 无此信息 | 「关于」显示 `dataDir` 并可复制 | 用户排查接管 / 插件问题需要知道 `~/.alphaio-byok` 在哪；该值由 Rust 提供，TSX 不拼路径 |
 | 14 | 页面标题 | `PageContent` 内部滚动 | 应用壳统一标题栏 + 唯一滚动区 | `CURSOR_UI.md`：内容区是唯一滚动所有者 |
 | 15 | 保存反馈 | toast | 卡片内行内 notice（成功）/ 页尾 alert（失败） | 本仓库没有 toast 组件；设置项的反馈贴近控件更明确 |
 | 16 | 端口意图的存储形态 | 上游把端口配置当普通数字，缺省即默认端口 | `PortChoice { Unset, OsAssigned, Fixed(NonZeroU16) }`；JSON 与 TSX 边界仍是 `null / 0 / number` | “没选过”和“这次让 OS 挑”是两种意图，只用一个数字表示会让重启后行为分叉；`NonZeroU16` 让 `Fixed(0)` 这种非法状态无法构造，自定义 `Serialize`/`Deserialize` 保持线上格式 |
@@ -194,10 +194,10 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 7. **文案只放 `locales/`**，TSX 只调 `t()`；Rust 不新增用户可见文案。
 8. **设置页读取失败不抛错给界面**（`resource` 保留最后值），也不写假数据。
 9. **TSX 不拼路径、不猜端口。** `dataDir`、`preferredProxyPort`、`proxyPort` 全部来自 `HarnessState`。
-10. **测试走临时目录替身**，不读 `~/.cursor-byok-next`，不碰真实 Cursor 配置。
+10. **测试走临时目录替身**，不读 `~/.alphaio-byok`，不碰真实 Cursor 配置。
 11. `**harness.json` 读失败一律降级为默认值**；字段缺失由 serde 填默认值，`preferredPort` 缺失由 serde 的 `Option` 自然读成"没选过"。
 12. `**proxyPort` 与 `preferredPort` 不互相覆盖**：绑定成功只写 `proxyPort`，用户选择只写 `preferredPort`；两者经同一个 `update_intent` 在 `operation` 锁内写入。
-13. `**data_dir()` 每进程解析一次**（`OnceLock`），所有存储共用同一个目录值；默认优先级为 `CURSOR_BYOK_NEXT_DATA_DIR` > 开发态 `~/.cursor-byok-next-dev` > 打包版 `~/.cursor-byok-next`，并持有 `<data_dir>/instance.lock` 防止同目录并发实例自动恢复接管。
+13. `**data_dir()` 每进程解析一次**（`OnceLock`），所有存储共用同一个目录值；默认优先级为 `ALPHAIO_BYOK_DATA_DIR` > 开发态 `~/.alphaio-byok-dev` > 打包版 `~/.alphaio-byok`，并持有 `<data_dir>/instance.lock` 防止同目录并发实例自动恢复接管。
 14. **Dock 只在 macOS 暴露并立即生效**，默认 `Visible`；`desktop.json` 用原子写，成功后才更新 Rust 的已确认状态。
 15. **AppKit 只经 NSH 的 `run_on_main_thread` 调用**。先切策略再保存；保存失败必须尝试恢复旧策略，界面不更新为新值。
 16. **Dock 隐藏不销毁或隐藏当前窗口**，也不阻止接管后台运行。关闭最后一个窗口后自动切为 `Accessory` 隐藏 Dock 图标但不改写 `desktop.json`；最小化到 Dock 仍视为窗口开启，不隐藏 Dock 图标。托盘点击或「打开」必须按偏好恢复并聚焦同一主窗口；退出走系统 `quit`，不能仅隐藏窗口。
@@ -208,7 +208,7 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 ## 验证
 
 ```sh
-cargo test -p nsh-app-cursor-byok-next --lib
+cargo test -p nsh-app-alphaio-byok --lib
 cd apps/desktop && nsh check && nsh test
 nsh test test-fixtures/Visual.test.tsx --target macos
 ```
@@ -227,22 +227,22 @@ TSX 覆盖：
 - `系统设置页的不显示官方模型开关立即切换并保留真实返回值`
 - `不显示官方模型保存失败时显示错误并保留已确认的状态`
 - `非 macOS 平台不显示 Dock 设置`
-- 真实 macOS 窗口：关闭后主窗口隐藏，测试宿主的 `tray.open` 经同一 `WindowRef.focus()` 恢复为可见且聚焦；生产侧托盘 `onClick` / 菜单「打开」/ `Application.on("reopen")` 走同一路径；菜单含「打开 Cursor-BYOK-Next」与系统退出。
+- 真实 macOS 窗口：关闭后主窗口隐藏，测试宿主的 `tray.open` 经同一 `WindowRef.focus()` 恢复为可见且聚焦；生产侧托盘 `onClick` / 菜单「打开」/ `Application.on("reopen")` 走同一路径；菜单含「打开 AlphaIO BYOK」与系统退出。
 - `Application.on("reopen")` 回归测试：macOS 最小化或隐藏到托盘后收到 `app.reopen()` 可恢复窗口且只同步一次 `window:open`；静默启动后收到 `app.reopen()` 显示主窗口并只同步一次 `window:open`；Windows 与 Linux 关闭隐藏到托盘后收到 `app.reopen()` 重新显示窗口。
 
 Rust 的 `desktop.rs` 覆盖默认显示、保存并重读、不可读文件回默认，以及缺失字段读成显示；全部使用临时目录。
 
 本步新增 4 项 Dock 界面测试与 5 项 Rust 设置测试；外观原生同步后续补入 1 项 TSX 失败路径测试与真机双向验收。
 
-本轮验证（2026-11-24）：`nsh check`、`nsh build` 通过；`nsh test` 200/201 通过、1 跳过（含 Dock 三项与外观两项）；`nsh test test-fixtures/Visual.test.tsx --target macos` 通过（关闭隐藏 → `tray.open` → 同一 `WindowRef` 可见且聚焦）；`cargo test -p nsh-app-cursor-byok-next --lib -- desktop::tests` 5/5；`cargo clippy -p nsh-app-cursor-byok-next --all-targets --all-features -- -D warnings` 通过。
+本轮验证（2026-11-24）：`nsh check`、`nsh build` 通过；`nsh test` 200/201 通过、1 跳过（含 Dock 三项与外观两项）；`nsh test test-fixtures/Visual.test.tsx --target macos` 通过（关闭隐藏 → `tray.open` → 同一 `WindowRef` 可见且聚焦）；`cargo test -p nsh-app-alphaio-byok --lib -- desktop::tests` 5/5；`cargo clippy -p nsh-app-alphaio-byok --all-targets --all-features -- -D warnings` 通过。
 
 分区形态改版（2026-11-29）：`nsh check`、`nsh test App.test.tsx`（42/42）通过；设置页在 `1100×1320` 的 `light` / `dark` 两张截图（`/tmp/settings-{light,dark}.png`）加端口越界、保存成功两张状态截图逐项核对：分区标题与卡片左右脊线一致、行无分隔线、尾部控件同一条右缘、错误与成功文案贴在端口行说明下面。
 
-开关配色改版（2026-11-29）：轨道改用 `switch-track` / `switch-track-hover` / `switch-thumb` 三个 token；`nsh check`、`nsh build`、`nsh test App.test.tsx`（43/43）、`nsh test test-fixtures/Visual.test.tsx --target macos` 通过。像素抽样核对（`/tmp/cursor-byok-next-{light,dark}-settings.png`）：暗色轨道对卡片 3.95、滑块对轨道 3.96；亮色轨道对卡片 1.79、滑块对轨道 1.79。悬停与禁用四态另用临时夹具逐态截图核对（悬停轨道变亮 / `primary-hover`，禁用不动），核对完已删除夹具。
+开关配色改版（2026-11-29）：轨道改用 `switch-track` / `switch-track-hover` / `switch-thumb` 三个 token；`nsh check`、`nsh build`、`nsh test App.test.tsx`（43/43）、`nsh test test-fixtures/Visual.test.tsx --target macos` 通过。像素抽样核对（`/tmp/alphaio-byok-{light,dark}-settings.png`）：暗色轨道对卡片 3.95、滑块对轨道 3.96；亮色轨道对卡片 1.79、滑块对轨道 1.79。悬停与禁用四态另用临时夹具逐态截图核对（悬停轨道变亮 / `primary-hover`，禁用不动），核对完已删除夹具。
 
 开关尺寸收敛（2026-11-29）：用户反馈 44×24 偏大，轨道收到 `h-5 w-9`（36×20）、滑块 `size-4`（16）、位移 `translate-x-4`，内边距仍 `p-0.5`。截图量得轨道 72×40 物理像素（2x 下即 36×20），关闭 / 开启两态在两种外观下仍可辨识（对比度与上一段一致），`nsh check` 与 `nsh test App.test.tsx`（43/43）通过。点击热区随外观一起缩小，桌面鼠标场景未额外加 `hitSlop`。
 
-分段选择配色改版（2026-12-04）：`ui/ChoiceGroup` 改用 `segment-track` / `segment-hover` / `segment-selected` / `segment-selected-border` / `segment-selected-foreground` 五个主题 token；`nsh check`、`nsh test App.test.tsx`（58/58）、`nsh test test-fixtures/Visual.test.tsx --target macos`（2/2，`light` / `dark` 拆分为独立用例）通过。在 `light` 与 `dark` 两种外观下分别核对自定义供应商添加弹窗（`/tmp/cursor-byok-next-{light,dark}-provider-add.png`）与系统设置外观分组（`/tmp/cursor-byok-next-{light,dark}-settings-appearance.png`）：暗色下凹陷轨道与亮面描边选中项在弹窗与设置卡片中均清晰可辨，内层 `rounded-sm` 与外框 `rounded-(--radius)` 同心贴合。
+分段选择配色改版（2026-12-04）：`ui/ChoiceGroup` 改用 `segment-track` / `segment-hover` / `segment-selected` / `segment-selected-border` / `segment-selected-foreground` 五个主题 token；`nsh check`、`nsh test App.test.tsx`（58/58）、`nsh test test-fixtures/Visual.test.tsx --target macos`（2/2，`light` / `dark` 拆分为独立用例）通过。在 `light` 与 `dark` 两种外观下分别核对自定义供应商添加弹窗（`/tmp/alphaio-byok-{light,dark}-provider-add.png`）与系统设置外观分组（`/tmp/alphaio-byok-{light,dark}-settings-appearance.png`）：暗色下凹陷轨道与亮面描边选中项在弹窗与设置卡片中均清晰可辨，内层 `rounded-sm` 与外框 `rounded-(--radius)` 同心贴合。
 
 外观的原生标题栏在真实 `nsh run` 窗口里双向核对（2026-11-24，系统外观为浅色）：选「暗色」后交通灯与标题栏条变深，选「跟随系统」后随系统回到浅色，再选「暗色」又变深；三次切换中内容与标题栏始终同色。
 
@@ -260,6 +260,6 @@ Rust 的 `desktop.rs` 覆盖默认显示、保存并重读、不可读文件回�
 
 ### 其他验证范围
 
-- `nsh test test-fixtures/Visual.test.tsx --target macos` 本轮（2026-11-24）通过；`/tmp/cursor-byok-next-{light,dark}-settings.png` 已检查 Dock 行的圆角、字体、间距、对齐、颜色与开关状态。
+- `nsh test test-fixtures/Visual.test.tsx --target macos` 本轮（2026-11-24）通过；`/tmp/alphaio-byok-{light,dark}-settings.png` 已检查 Dock 行的圆角、字体、间距、对齐、颜色与开关状态。
 - 设置页截图只画窗口内容，不含系统标题栏；原生标题栏的外观因此另用 `nsh run` 的真实窗口截图核对（见上）。
 - VoiceOver、Windows / Linux、大字号与窄窗口未在真实机器逐项核对。

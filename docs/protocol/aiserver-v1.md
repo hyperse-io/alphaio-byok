@@ -245,7 +245,7 @@ ProtoPromptExecutor.stream                         daemon.cjs:25534-25535
 | 2 `options_json` | 方法专属 zod schema 序列化后的 JSON；字符串字段按各自上限截断（多数 1024 字符），超过 16 KiB 整条丢弃；`trackSkillApplied.skillPath`、`trackMcpToolCallResult.paramsJson/providerError` 属客户端专用键，序列化前剥掉 | `daemon.cjs:26133-26143` |
 | 3 `client_reported_at_ms` | 客户端 `Date.now()` | `daemon.cjs:26546-26547` |
 
-同一轮「hello」实抓 3 条（`~/.cursor-byok-next/cursor-proxy-debugger.db` id 22/34/35；http1 下作为 `BidiAppend` 的 seqno 1/4/5 发出）：
+同一轮「hello」实抓 3 条（`~/.alphaio-byok/cursor-proxy-debugger.db` id 22/34/35；http1 下作为 `BidiAppend` 的 seqno 1/4/5 发出）：
 
 ```text
 trackPromptTokens      → mcpToolTokens / ruleTokens / skillTokens / conversationHistoryTokens / fileAttachmentTokens / invocationId
@@ -416,7 +416,7 @@ openRunInferenceAttempt（`daemon.cjs:26811`）
 
 #### 补上能省多少：本机实测
 
-预写能省的**只有「客户端本地发 `run_request` → 收到 `run_ready`」这一段**，省不掉 provider 首包。下面是本机两轮 local run 的 `BidiAppend` 时间线（`~/.cursor-byok-next/cursor-proxy-debugger.db`；两轮各自的 `RunInferenceSSE` 是 id 12 与 81）：
+预写能省的**只有「客户端本地发 `run_request` → 收到 `run_ready`」这一段**，省不掉 provider 首包。下面是本机两轮 local run 的 `BidiAppend` 时间线（`~/.alphaio-byok/cursor-proxy-debugger.db`；两轮各自的 `RunInferenceSSE` 是 id 12 与 81）：
 
 | 交换 | 相对起点 | 内容 | `durationMs` |
 |---|---|---|---|

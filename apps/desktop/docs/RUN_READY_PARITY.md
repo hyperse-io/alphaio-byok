@@ -248,18 +248,18 @@ upstream true；本仓库已对齐为 `true`（`run_ready_defaults`）。本仓�
 ```sh
 cd apps/desktop
 nsh check && nsh test
-cargo test -p nsh-app-cursor-byok-next --lib summarization
-cargo test -p nsh-app-cursor-byok-next --lib prompt_model_metadata
-cargo test -p nsh-app-cursor-byok-next --lib generation_bits
-cargo test -p nsh-app-cursor-byok-next --lib usage
+cargo test -p nsh-app-alphaio-byok --lib summarization
+cargo test -p nsh-app-alphaio-byok --lib prompt_model_metadata
+cargo test -p nsh-app-alphaio-byok --lib generation_bits
+cargo test -p nsh-app-alphaio-byok --lib usage
 
 # 输出编码（A5）
-cargo test -p nsh-app-cursor-byok-next --lib thinking_frames
-cargo test -p nsh-app-cursor-byok-next --lib raw_reasoning
-cargo test -p nsh-app-cursor-byok-next --lib canonical
+cargo test -p nsh-app-alphaio-byok --lib thinking_frames
+cargo test -p nsh-app-alphaio-byok --lib raw_reasoning
+cargo test -p nsh-app-alphaio-byok --lib canonical
 
 # 抓包对照：同一轮 hello 的 run_ready 帧
-# ~/.cursor-byok-next/cursor-proxy-debugger.db，比较 summarization.background /
+# ~/.alphaio-byok/cursor-proxy-debugger.db，比较 summarization.background /
 # prompt_model_metadata.enable_line_numbers / extended_usage.context_input_tokens
 # 以及 invocation 末尾的 response_info 帧
 ```

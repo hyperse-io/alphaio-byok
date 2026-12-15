@@ -13,7 +13,7 @@
 ## 目录与职责映射
 
 ```text
-Cursor daemon.cjs (Local Loop)                 cursor-byok-next (MITM + Backend)
+Cursor daemon.cjs (Local Loop)                 alphaio-byok (MITM + Backend)
 ─────────────────────────────────────────      ──────────────────────────────────────────────
 createGenerateImageTool                        Cursor 原生负责（读参考图、落盘、权限/Ask 模式）
   └── createManagedLocalGenerateImageService   backend/image_gen/mod.rs::run_generate_image
@@ -21,13 +21,13 @@ createGenerateImageTool                        Cursor 原生负责（读参考�
               ├── mode == Upstream             proxy::forward_request（透明转发官方）
               └── mode == Local                ├─ openai.rs (/images/generations & /images/edits)
                                                └─ gemini.rs (:generateContent IMAGE 模态)
-config (~/.cursor-byok-next/image-gen.json)    config.rs (ImageGenSettings + ImageGenState)
+config (~/.alphaio-byok/image-gen.json)    config.rs (ImageGenSettings + ImageGenState)
 SystemSettings UI                              screens/ImageGenSettings.tsx
 ```
 
 ## 关键差异与原因
 
-| # | 主题 | 上游 / 官方 | cursor-byok-next | 原因 |
+| # | 主题 | 上游 / 官方 | alphaio-byok | 原因 |
 |---|---|---|---|---|
 | 1 | 默认模式 | 无开关 | 默认 `ImageGenMode::Upstream` | 保持首次启用接管时与官方行为完全一致；需要接管生图时在系统设置切换为「本地执行」 |
 | 2 | 凭证来源 | Cursor 云端统一路由 | 支持「复用已有供应商」（含 `Local Magpie` 与多密钥轮询）或「自定义端点与密钥」；当 `Local Magpie` 启用且存在已同步的图像模型时，设置行提供「Magpie 图像模型」下拉快捷选择，配置弹窗内提供快捷填充标签（并支持带前缀的 `*/grok-*` 模型按 `aspect_ratio` 参数路由） | 复用 `ProviderStore` 已有 Base URL 与密钥轮询，也允许为图片生成单独配置官方/三方端点，并让 Magpie 图像模型无需手填前缀 ID |
