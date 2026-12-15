@@ -1,5 +1,5 @@
 [package]
-name = "nsh-app-cursor-byok-next"
+name = "nsh-app-alphaio-byok"
 version = "0.1.6"
 edition = "2024"
 rust-version.workspace = true

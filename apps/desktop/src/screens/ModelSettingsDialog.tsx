@@ -7,7 +7,7 @@ import type {
   ModelPriceView,
   ProtocolKind,
   ProviderModelView,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { Dialog } from "../ui/Dialog";

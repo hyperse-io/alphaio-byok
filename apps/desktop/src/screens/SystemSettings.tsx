@@ -2,7 +2,7 @@ import { appInfo, createMotion, openUrl, resource, signal, Text, View } from "ns
 import { Application, currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { shellInfo } from "nsh/updater";
-import type { AskQuestionSettings as AskQuestionConfig, CallsSnapshot, CustomProviderView, DesktopState, GrokCliSettings as GrokCliConfig, ImageGenPatch, InterfaceFont, ModelsState, ContextPreset, ProviderModelView, ProvidersSnapshot, SubagentMode, WebToolsPatch } from "cursor-byok-next/native";
+import type { AskQuestionSettings as AskQuestionConfig, CallsSnapshot, CustomProviderView, DesktopState, GrokCliSettings as GrokCliConfig, ImageGenPatch, InterfaceFont, ModelsState, ContextPreset, ProviderModelView, ProvidersSnapshot, SubagentMode, WebToolsPatch } from "alphaio-byok/native";
 import { useAppServices } from "./services";
 import { AskQuestionSettings, defaultAskQuestionSettings } from "./AskQuestionSettings";
 import { defaultGrokCliSettings, GrokCliSettings } from "./GrokCliSettings";

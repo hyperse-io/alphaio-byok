@@ -1,7 +1,7 @@
 import { effect, resource, signal, Text, View } from "nsh";
 import { Button as BaseButton, Collapsible } from "nsh/base";
 import { t } from "nsh/i18n";
-import type { GrokCliSettings, HarnessState } from "cursor-byok-next/native";
+import type { GrokCliSettings, HarnessState } from "alphaio-byok/native";
 import { Button, IconButton } from "../ui/Button";
 import { Dialog, type DialogOrigin } from "../ui/Dialog";
 import { Icon } from "../ui/Icon";

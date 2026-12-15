@@ -1,4 +1,4 @@
-import type { ProtocolKind } from "cursor-byok-next/native";
+import type { ProtocolKind } from "alphaio-byok/native";
 
 export function withScheme(raw: string): string {
   const value = raw.trim();

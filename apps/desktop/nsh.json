@@ -1,16 +1,16 @@
 {
-  "name": "Cursor-BYOK-Next",
-  "id": "dev.cursorbyoknext.app",
-  "version": "0.1.6",
-  "build": 8,
+  "name": "AlphaIO BYOK",
+  "id": "io.alphaio.byok",
+  "version": "0.1.0",
+  "build": 1,
   "updater": {
-    "github": "sandogeek/cursor-byok-next",
+    "github": "hyperce-io/alphaio-byok",
     "publicKey": "QIQBChER4HbtiTvXMN2HyEqTWaT3iUIj7McZ1Dg4WGQ="
   },
   "icon": "assets/icon.png",
   "singleInstance": true,
   "window": {
-    "title": "Cursor-BYOK-Next",
+    "title": "AlphaIO BYOK",
     "titleBar": { "style": "hidden" },
     "defaultSize": { "width": 1100, "height": 760 },
     "minSize": { "width": 960, "height": 640 }

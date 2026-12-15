@@ -4,7 +4,7 @@ import { Application, Tray, currentWindow, titleBar } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import type { ImageAsset } from "nsh";
 import type { WindowRef } from "nsh/desktop";
-import type { CallRecord } from "cursor-byok-next/native";
+import type { CallRecord } from "alphaio-byok/native";
 import { continuityEase, motion, playDirectionalReveal } from "../ui/motion";
 import { headingWeightClass, rootInterfaceFontClass } from "../ui/fonts";
 import type { DialogOrigin } from "../ui/Dialog";
@@ -66,7 +66,7 @@ export function Cursor(props: { takeover: CursorTakeover; calls: CallLog; deskto
   };
   if (isDev) {
     if (platform.desktop) {
-      window.set({ title: "Cursor-BYOK-Next (Dev)" });
+      window.set({ title: "AlphaIO BYOK (Dev)" });
       cleanup(Application.on("reopen", () => window.focus()));
     }
   } else {
@@ -77,7 +77,7 @@ export function Cursor(props: { takeover: CursorTakeover; calls: CallLog; deskto
       const unread = trayUnread();
       Tray.set({
         icon: props.trayIcon,
-        tooltip: version ? t("tray.tooltipUpdate", { version }) : "Cursor-BYOK-Next",
+        tooltip: version ? t("tray.tooltipUpdate", { version }) : "AlphaIO BYOK",
         title: unread ? [{ text: "•", color: token("badge-dot") }] : undefined,
         onClick: reopen,
         menu: [
@@ -97,7 +97,7 @@ export function Cursor(props: { takeover: CursorTakeover; calls: CallLog; deskto
       });
     });
     if (platform.desktop) {
-      window.set({ title: "Cursor-BYOK-Next", closeOnPress: false });
+      window.set({ title: "AlphaIO BYOK", closeOnPress: false });
       window.on("closePress", () => window.hide());
       cleanup(Application.on("reopen", reopen));
       cleanup(window.on("focusChange", ({ focused }) => {

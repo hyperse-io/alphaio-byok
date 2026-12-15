@@ -1,6 +1,6 @@
 import { mount, appInfo, platform } from "nsh";
 import type { WindowRef } from "nsh/desktop";
-import { Harness, Calls, Desktop, ImageGen, Models, Providers, WebTools } from "cursor-byok-next/native";
+import { Harness, Calls, Desktop, ImageGen, Models, Providers, WebTools } from "alphaio-byok/native";
 import { Cursor } from "./src/screens/Cursor";
 import { restoreLocale } from "./src/screens/Language";
 import { restoreUpdatePreferences, startUpdateScheduler } from "./src/screens/updates";

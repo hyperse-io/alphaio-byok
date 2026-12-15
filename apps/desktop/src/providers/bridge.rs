@@ -1,4 +1,4 @@
-//! Native `Providers` class and `JsObject` views exposed to TSX via `cursor-byok-next/native`.
+//! Native `Providers` class and `JsObject` views exposed to TSX via `alphaio-byok/native`.
 
 use nsh_core::prelude::*;
 

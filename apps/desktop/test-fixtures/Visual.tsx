@@ -1,6 +1,6 @@
 import { host, mount, setColorScheme } from "nsh";
 import type { WindowRef } from "nsh/desktop";
-import type { CallDetail, CallRecord, CallsSnapshot, HarnessState, ModelsState, Overview, ProvidersSnapshot, WebToolsPatch, WebToolsState } from "cursor-byok-next/native";
+import type { CallDetail, CallRecord, CallsSnapshot, HarnessState, ModelsState, Overview, ProvidersSnapshot, WebToolsPatch, WebToolsState } from "alphaio-byok/native";
 import { Cursor } from "../src/screens/Cursor";
 import { defaultAskQuestionSettings } from "../src/screens/AskQuestionSettings";
 import { defaultWebToolsState } from "../src/screens/WebToolsSettings";

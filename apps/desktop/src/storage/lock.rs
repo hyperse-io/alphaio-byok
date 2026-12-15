@@ -99,8 +99,8 @@ fn read_holder(file: &mut File) -> Option<LockHolder> {
 /// Human-readable description of the process holding a lock.
 pub(crate) fn describe_holder(holder: Option<&LockHolder>) -> String {
     match holder {
-        Some(holder) => format!("another Cursor-BYOK-Next instance (PID {})", holder.pid),
-        None => "another Cursor-BYOK-Next instance".to_owned(),
+        Some(holder) => format!("another AlphaIO BYOK instance (PID {})", holder.pid),
+        None => "another AlphaIO BYOK instance".to_owned(),
     }
 }
 
@@ -161,8 +161,8 @@ mod tests {
         };
         assert_eq!(
             describe_holder(Some(&with_pid)),
-            "another Cursor-BYOK-Next instance (PID 4242)"
+            "another AlphaIO BYOK instance (PID 4242)"
         );
-        assert_eq!(describe_holder(None), "another Cursor-BYOK-Next instance");
+        assert_eq!(describe_holder(None), "another AlphaIO BYOK instance");
     }
 }

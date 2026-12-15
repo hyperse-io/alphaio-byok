@@ -4,7 +4,7 @@ import type {
   AskQuestionGuidance,
   AskQuestionMode,
   AskQuestionSettings as AskQuestionConfig,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Chip } from "../ui/Chip";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
 import { Dialog } from "../ui/Dialog";

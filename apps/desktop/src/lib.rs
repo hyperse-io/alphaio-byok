@@ -1,6 +1,6 @@
-//! The app's Rust code: what `App.tsx` imports from `cursor-byok-next/native`. Their
+//! The app's Rust code: what `App.tsx` imports from `alphaio-byok/native`. Their
 //! TypeScript declarations are generated from these types into
-//! `.nsh/types/cursor-byok-next/native.d.ts`.
+//! `.nsh/types/alphaio-byok/native.d.ts`.
 //!
 //! `harness/` is the port of cursor-byok's `local_app`: it is what makes Cursor
 //! willing to talk to this app (proxy, CA, local account). The screens that
@@ -60,7 +60,7 @@ pub use self::providers::{
 };
 
 /// The crate's UI set (`nsh.json` `"rust"`).
-#[native_module("cursor-byok-next/native")]
+#[native_module("alphaio-byok/native")]
 fn native(registry: &mut Registry) {
     registry
         .class::<Harness>()

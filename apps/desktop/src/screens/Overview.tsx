@@ -6,7 +6,7 @@ import type {
   ProvidersSnapshot,
   TokenUsageBucket,
   TokenUsageGranularity,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Button, IconButton } from "../ui/Button";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
 import { Chip } from "../ui/Chip";

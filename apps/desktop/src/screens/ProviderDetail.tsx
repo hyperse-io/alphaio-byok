@@ -11,7 +11,7 @@ import type {
   ProviderKeyView,
   ProviderModelView,
   ProvidersSnapshot,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { GroupHeading } from "../ui/GroupHeading";

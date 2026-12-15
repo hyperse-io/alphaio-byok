@@ -1,5 +1,5 @@
 import { Clipboard, Scroll, signal, Text, View, type JSX } from "nsh";
-import type { CallStatusView } from "cursor-byok-next/native";
+import type { CallStatusView } from "alphaio-byok/native";
 import { t, type TranslationKey } from "nsh/i18n";
 import { Button as BaseButton } from "nsh/base";
 import { Button } from "./Button";

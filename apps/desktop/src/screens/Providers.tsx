@@ -4,7 +4,7 @@ import { t } from "nsh/i18n";
 import type {
   CustomProviderView,
   ProvidersSnapshot,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Button, IconButton } from "../ui/Button";
 import { SearchField } from "../ui/Field";
 import { Icon } from "../ui/Icon";

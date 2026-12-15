@@ -1,6 +1,6 @@
 import { createMotion, effect, reduceMotion, resource, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import type { CallDetail as CallDetailRecord, CallRecord } from "cursor-byok-next/native";
+import type { CallDetail as CallDetailRecord, CallRecord } from "alphaio-byok/native";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { continuityEase, motion } from "../ui/motion";

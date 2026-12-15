@@ -1,5 +1,5 @@
 import { platform, registerFont, signal } from "nsh";
-import type { DesktopState, InterfaceFont } from "cursor-byok-next/native";
+import type { DesktopState, InterfaceFont } from "alphaio-byok/native";
 import type { DesktopPreferences } from "../screens/services";
 
 const interfaceFontPreferenceSignal = signal<InterfaceFont>("system");

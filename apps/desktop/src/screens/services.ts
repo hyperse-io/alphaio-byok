@@ -6,7 +6,7 @@ import type {
   InterfaceFont,
   ModelsState,
   SubagentMode,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import type { Appearance } from "../ui/appearance";
 import type { CallLog } from "./Calls";
 import type { ImageGenPreferences } from "./ImageGenSettings";

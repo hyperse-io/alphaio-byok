@@ -9,7 +9,7 @@ import type {
   WebToolMode,
   WebToolsPatch,
   WebToolsState,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Button } from "../ui/Button";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
 import { Dialog } from "../ui/Dialog";

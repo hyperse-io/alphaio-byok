@@ -1,6 +1,6 @@
 import { View } from "nsh";
 import { t } from "nsh/i18n";
-import type { GrokCliSettings as GrokCliConfig } from "cursor-byok-next/native";
+import type { GrokCliSettings as GrokCliConfig } from "alphaio-byok/native";
 import { SelectField } from "../ui/Select";
 import { SettingGroup, SettingRow } from "../ui/SettingRow";
 import { Switch } from "../ui/Switch";

@@ -1,5 +1,5 @@
 import { expect, open, test, type OpenOptions } from "nsh/test";
-import { Harness } from "cursor-byok-next/native";
+import { Harness } from "alphaio-byok/native";
 import type {
   AskQuestionSettings,
   CallDetail,
@@ -17,7 +17,7 @@ import type {
   ProvidersSnapshot,
   WebToolsPatch,
   WebToolsState,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 
 const missing: HarnessState = {
   platform: "macos",

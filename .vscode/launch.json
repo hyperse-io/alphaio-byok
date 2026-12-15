@@ -5,7 +5,7 @@
       "name": "Attach: Cursor-BYOK-Next (nsh host)",
       "type": "lldb",
       "request": "attach",
-      "program": "${workspaceFolder}/apps/desktop/target/debug/nsh-app-cursor-byok-next-macos-host",
+      "program": "${workspaceFolder}/apps/desktop/target/debug/nsh-app-alphaio-byok-macos-host",
       "waitFor": true,
       "sourceLanguages": ["rust"]
     },
@@ -17,7 +17,7 @@
       "sourceLanguages": ["rust"]
     },
     {
-      "name": "Debug tests: nsh-app-cursor-byok-next",
+      "name": "Debug tests: nsh-app-alphaio-byok",
       "type": "lldb",
       "request": "launch",
       "cargo": {
@@ -26,7 +26,7 @@
           "--no-run",
           "--lib",
           "-p",
-          "nsh-app-cursor-byok-next"
+          "nsh-app-alphaio-byok"
         ],
         "cwd": "${workspaceFolder}",
         "filter": {

@@ -1,6 +1,6 @@
 import { List, cleanup, computed, signal, Text, View } from "nsh";
 import { t } from "nsh/i18n";
-import type { CallDetail, CallRecord, CallsSnapshot, Overview } from "cursor-byok-next/native";
+import type { CallDetail, CallRecord, CallsSnapshot, Overview } from "alphaio-byok/native";
 import { Button } from "../ui/Button";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
 import { SearchField } from "../ui/Field";

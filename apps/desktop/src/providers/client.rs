@@ -896,7 +896,7 @@ mod tests {
                     system_prompt: Some("Follow policy".into()),
                     headers: vec![ModelHeader {
                         name: "x-title".into(),
-                        value: "Cursor-BYOK-Next".into(),
+                        value: "AlphaIO BYOK".into(),
                     }],
                     ..AddModelInput::default()
                 }],

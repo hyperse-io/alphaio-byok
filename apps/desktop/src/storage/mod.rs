@@ -23,11 +23,11 @@ mod lock;
 pub(crate) use atomic::{write, write_with_mode};
 pub(crate) use lock::{FileLock, LockHolder, LockOutcome, describe_holder};
 
-const DIRECTORY_NAME: &str = ".cursor-byok-next";
-const DEV_DIRECTORY_NAME: &str = ".cursor-byok-next-dev";
-const DATA_DIR_ENV: &str = "CURSOR_BYOK_NEXT_DATA_DIR";
+const DIRECTORY_NAME: &str = ".alphaio-byok";
+const DEV_DIRECTORY_NAME: &str = ".alphaio-byok-dev";
+const DATA_DIR_ENV: &str = "ALPHAIO_BYOK_DATA_DIR";
 const INSTANCE_LOCK_NAME: &str = "instance.lock";
-const TAKEOVER_LOCK_DIR: &str = "cursor-byok-next";
+const TAKEOVER_LOCK_DIR: &str = "alphaio-byok";
 const TAKEOVER_LOCK_NAME: &str = "takeover.lock";
 
 enum InstanceLock {

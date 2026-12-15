@@ -1,6 +1,6 @@
 import { host, mount, setColorScheme } from "nsh";
 import type { WindowRef } from "nsh/desktop";
-import { Harness } from "cursor-byok-next/native";
+import { Harness } from "alphaio-byok/native";
 import type {
   AskQuestionSettings,
   CallDetail,
@@ -20,7 +20,7 @@ import type {
   SubagentMode,
   WebToolsPatch,
   WebToolsState,
-} from "cursor-byok-next/native";
+} from "alphaio-byok/native";
 import { Cursor } from "../src/screens/Cursor";
 import { restoreLocale } from "../src/screens/Language";
 import { restoreUpdatePreferences, startUpdateScheduler } from "../src/screens/updates";

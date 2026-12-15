@@ -615,7 +615,7 @@ fn render_posix_launcher(data_dir: &Path, local_token: &str, settings: &GrokCliS
         .join("\n");
     format!(
         r#"#!/bin/sh
-# Managed by Cursor-BYOK-Next. Changes are overwritten when reinstalled.
+# Managed by AlphaIO BYOK. Changes are overwritten when reinstalled.
 _cbn_grok="$(command -v grok 2>/dev/null || true)"
 if [ -z "$_cbn_grok" ] && [ -x "$HOME/.local/bin/grok" ]; then
   _cbn_grok="$HOME/.local/bin/grok"
@@ -696,7 +696,7 @@ fn render_windows_cmd_launcher(
     format!(
         "@echo off\r\n\
 setlocal EnableExtensions\r\n\
-rem Managed by Cursor-BYOK-Next. Changes are overwritten when reinstalled.\r\n\
+rem Managed by AlphaIO BYOK. Changes are overwritten when reinstalled.\r\n\
 set \"_cbn_dir={dir}\"\r\n\
 set \"_cbn_state=%_cbn_dir%\\harness.json\"\r\n\
 set \"_cbn_ca=%_cbn_dir%\\ca\\ca.crt\"\r\n\
