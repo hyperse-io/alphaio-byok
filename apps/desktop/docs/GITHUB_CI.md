@@ -73,7 +73,7 @@ push / PR / workflow_dispatch
     │   ├── npm ci、图标校验和测试、node --test .github/scripts/*.test.mjs
     │   └── ci-plan.mjs → scope、package_matrix（full 另跑 actionlint）
     ├── rust（非 docs；ubuntu-24.04 / macos-15 / windows-latest，45 min）
-    │   ├── Rust 1.100.0；Linux 装 cmake + mold
+    │   ├── Rust 1.100.1；Linux 装 cmake + mold
     │   ├── Swatinem/rust-cache（仅依赖）+ actions/cache（nsh-check-v2-*）
     │   ├── native-shell/setup-nsh@v1.0.0（精确版本 0.9.0；RUNNER_TOOL_CACHE + actions/cache）
     │   ├── cargo fmt --all -- --check（仅 Linux）
@@ -123,7 +123,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 |---|---|---|---|
 | `ci.yml` 的 frontend job | `npm ci` + `npm audit` + `npm run check` | `npm ci` 与图标检查进 repository；应用改用 `nsh check` / `nsh build` | 根 npm 工程供脚本使用；TSX 的编译器由 NSH 提供，打包检查还能发现缺失资源。 |
 | `ci.yml` 的 rust job | Linux 只跑 `cargo clippy/test` | 三平台 clippy + Linux 测试，并加 `nsh check/build/test` | 桌面 crate 有 `cfg(windows)` / `cfg(unix)` 分支，只在自身平台编译；`nsh test` 同时跑 crate 的 `cargo test` 与 `*.test.tsx`。 |
-| Rust 工具链 | 跟随 `stable` | 根 `rust-toolchain.toml` + 三个 job 都钉 `1.100.0` | 首次公开跑时 CI 的 stable 已到 1.100，新增 `clippy::assert_is_empty` 让 `-D warnings` 失败，而本机 1.98 看不到。工具链不钉就等于让 CI 结论随上游发版漂移；只钉在 workflow 里也不行——本地 `cargo clippy` 会继续走 rustup 默认 stable，于是同一个提交本地绿、CI 红。现在本地与 CI 共用 `rust-toolchain.toml` 的 `channel`，workflow 的 `RUST_TOOLCHAIN` 只负责缓存 key 与 `dtolnay/rust-toolchain` 的显式安装，改版本要一起改。`rust-version` 仍是最低支持版本（`1.97`），钉住的是检查用的那一个。 |
+| Rust 工具链 | 跟随 `stable` | 根 `rust-toolchain.toml` + 三个 job 都钉 `1.100.1` | 首次公开跑时 CI 的 stable 已到 1.100，新增 `clippy::assert_is_empty` 让 `-D warnings` 失败，而本机 1.98 看不到。工具链不钉就等于让 CI 结论随上游发版漂移；只钉在 workflow 里也不行——本地 `cargo clippy` 会继续走 rustup 默认 stable，于是同一个提交本地绿、CI 红。现在本地与 CI 共用 `rust-toolchain.toml` 的 `channel`，workflow 的 `RUST_TOOLCHAIN` 只负责缓存 key 与 `dtolnay/rust-toolchain` 的显式安装，改版本要一起改。`rust-version` 仍是最低支持版本（`1.97`），钉住的是检查用的那一个。 |
 | `ci.yml` 新增 package job | 无 | 普通代码 Linux 验证，发布候选和构建输入变化五平台并行 | 提前发现打包问题，不为每次普通提交重复构建所有正式包。 |
 | `ci.yml` 的 release 依赖 | release 调 `ci.yml` | 同 | 保留：发布必须跑同一套检查。 |
 | nsh 版本 | Tauri 版本由 `Cargo.toml` 决定 | `ci.yml` / `release.yml` 的 `NSH_VERSION` == `apps/desktop/Cargo.toml` 的 `nsh-core` | nsh 会按 CLI 版本重写 `.nsh/rust` 的 `nsh-*` 依赖；CLI 与 Cargo 不一致时行为在同一 runner 上静默改变，所以 `check-release.mjs` 对齐 Cargo 与两个 workflow。精确版本交给 `setup-nsh`，不再自维护一份 action 默认值。 |

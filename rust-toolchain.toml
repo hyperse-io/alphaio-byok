@@ -4,5 +4,5 @@
 # .github/workflows/ci.yml and release.yml pin the same version via
 # RUST_TOOLCHAIN; rust-version in Cargo.toml stays the minimum supported version.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["rustfmt", "clippy", "rust-analyzer", "rust-src"]

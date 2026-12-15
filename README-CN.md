@@ -39,7 +39,7 @@
 
 ## 从源码运行
 
-桌面应用使用 Rust 和 Native Shell（NSH）。先安装 [rustup](https://rustup.rs/) 和 [NSH CLI 0.9.0](https://github.com/longbridge/nsh/releases/tag/v0.9.0)。仓库通过 [`rust-toolchain.toml`](./rust-toolchain.toml) 固定使用 Rust 1.100.0；Linux 编译依赖见[桌面打包流程](./.github/actions/package-desktop/action.yml)。
+桌面应用使用 Rust 和 Native Shell（NSH）。先安装 [rustup](https://rustup.rs/) 和 [NSH CLI 0.9.0](https://github.com/longbridge/nsh/releases/tag/v0.9.0)。仓库通过 [`rust-toolchain.toml`](./rust-toolchain.toml) 固定使用 Rust 1.100.1；Linux 编译依赖见[桌面打包流程](./.github/actions/package-desktop/action.yml)。
 
 ```sh
 git clone https://github.com/hyperse-io/alphaio-byok.git

@@ -81,7 +81,7 @@ Grok Build ──HTTPS──> api2.cursor.sh
 
 ## 从源码构建
 
-需要 [rustup](https://rustup.rs/) 与 [NSH CLI 0.9.0](https://github.com/longbridge/nsh/releases/tag/v0.9.0)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.100.0。
+需要 [rustup](https://rustup.rs/) 与 [NSH CLI 0.9.0](https://github.com/longbridge/nsh/releases/tag/v0.9.0)。仓库通过 `rust-toolchain.toml` 固定 Rust 1.100.1。
 
 ```sh
 git clone https://github.com/hyperse-io/alphaio-byok.git
