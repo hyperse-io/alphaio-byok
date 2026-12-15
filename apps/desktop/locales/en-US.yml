@@ -312,6 +312,42 @@ takeover:
       confirm: Copy command
       hint: Paste the command into a terminal, then come back and refresh this page.
       copied: Command copied
+  diagnosis:
+    title: Connection diagnosis
+    run: Re-run diagnosis
+    running: Diagnosing…
+    summary:
+      pass: Takeover path looks healthy
+      warn: Path is ready, but no local calls yet
+      fail: Issues found — fix the items below
+    hint: Read-only checks of this machine; Cursor settings are not changed.
+    quitCursor: Quit Cursor so the proxy applies
+    quitCursorHint: If Agent still misses local BYOK after takeover, fully quit and reopen Grok Build / Cursor.
+    openHideOfficial: Open “Hide official models”
+    checks:
+      caReady: Local CA is trusted
+      caMissing: Local CA is not initialized
+      caUntrusted: Local CA is not trusted
+      caUntrustedDetail: Copy the install command from the takeover sheet, run it in a terminal, then refresh.
+      caInvalid: Local CA is invalid
+      takeoverOn: Takeover is on
+      takeoverOff: Takeover is off
+      takeoverDegraded: Takeover is degraded
+      takeoverDegradedDetail: Proxy and Cursor settings disagree — turn takeover off, then on again.
+      settingsOk: "Cursor proxy points to %{proxy}"
+      settingsMismatch: Cursor proxy settings mismatch
+      settingsMismatchDetail: Refresh or re-enable takeover so this app’s proxy address is written.
+      settingsIdle: Cursor proxy not written yet (enable takeover first)
+      providerOk: "Enabled provider %{name} (%{model})"
+      providerNone: No enabled custom provider
+      providerNoModel: Provider enabled, but missing a usable key or model
+      hideOfficialOn: Official models are hidden
+      hideOfficialOff: Official models still appear in the picker
+      hideOfficialOffDetail: Turn on “Hide official models” in System Settings to reduce mis-picks.
+      callsOk: "%{count} local model call(s) recorded"
+      callsEmpty: No local call records yet
+      callsEmptyDetail: Fully quit and reopen Grok Build, pick your custom model, send a message, then check Call details.
+      callsIdle: Waiting for takeover and a provider before verifying calls
   cli:
     title: Native Grok CLI (grokk)
     installed: Installed
@@ -518,8 +554,8 @@ overview:
     costTotal: "Total: %{cost}"
 
 tray:
-  open: Open Cursor-BYOK-Next
-  tooltipUpdate: "Cursor-BYOK-Next — Update %{version} available"
+  open: Open AlphaIO BYOK
+  tooltipUpdate: "AlphaIO BYOK — Update %{version} available"
   updateAvailable: "Update available (v%{version})…"
 settings:
   categories:
@@ -781,9 +817,9 @@ settings:
     title: Interface
   autostart:
     title: Launch at login
-    description: Automatically start Cursor-BYOK-Next when you log in.
+    description: Automatically start AlphaIO BYOK when you log in.
     devDescription: Launch at login is only available in packaged builds (currently running in development mode).
-    approvalHint: Login item was registered, but the system has not enabled it yet. Allow Cursor-BYOK-Next in your system's Login Items or Startup Apps settings.
+    approvalHint: Login item was registered, but the system has not enabled it yet. Allow AlphaIO BYOK in your system's Login Items or Startup Apps settings.
   silentStart:
     title: Silent launch
     description: Start hidden in the system tray without showing the main window.
@@ -817,7 +853,7 @@ settings:
     dataDir: App data directory
     copy: Copy path
     copied: Data directory copied
-    body: Cursor-BYOK-Next runs only on this machine and collects no usage data.
+    body: AlphaIO BYOK runs only on this machine and collects no usage data.
   updates:
     title: Updates
     description: Release archives and the signed update manifest come from this project's GitHub releases.

@@ -9,6 +9,12 @@ import { colorMotion } from "../ui/motion";
 import { copyText } from "../ui/Record";
 import { StatusBadge, Surface } from "../ui/Surface";
 import { Switch } from "../ui/Switch";
+import {
+  buildDiagnosis,
+  diagnosisSummaryTone,
+  type DiagnosisCheck,
+  type DiagnosisTone,
+} from "./diagnosis";
 import { defaultGrokCliSettings } from "./GrokCliSettings";
 import { useAppServices } from "./services";
 
@@ -450,6 +456,116 @@ const TAKEOVER_DOCK_ORIGIN: DialogOrigin = {
   scaleY: 0.24,
 };
 
+function diagnosisToneBadge(tone: DiagnosisTone): "success" | "warning" | "neutral" {
+  if (tone === "pass") return "success";
+  if (tone === "fail" || tone === "warn") return "warning";
+  return "neutral";
+}
+
+function diagnosisMark(tone: DiagnosisTone) {
+  if (tone === "pass") return "✓";
+  if (tone === "fail") return "✗";
+  if (tone === "warn") return "!";
+  return "·";
+}
+
+function DiagnosisPanel(props: { onOpenSettings: () => void }) {
+  const services = useAppServices();
+  const c = services.takeoverController;
+  const checks = signal<DiagnosisCheck[]>([]);
+  const running = signal(false);
+  const error = signal("");
+
+  const run = async () => {
+    running.set(true);
+    error.set("");
+    try {
+      const [harness, providers, calls, models] = await Promise.all([
+        services.takeover.status(),
+        services.providers.snapshot().catch(() => null),
+        services.calls.snapshot().catch(() => null),
+        services.models.snapshot().catch(() => null),
+      ]);
+      c.mutate(harness);
+      checks.set(buildDiagnosis({ harness, providers, calls, models }));
+    } catch (cause) {
+      error.set(errorText(cause));
+    } finally {
+      running.set(false);
+    }
+  };
+
+  effect(() => {
+    if (c.dialog() === "detail") void run();
+  });
+
+  const summary = () => diagnosisSummaryTone(checks());
+  const summaryLabel = () => {
+    const tone = summary();
+    if (tone === "pass") return t("takeover.diagnosis.summary.pass");
+    if (tone === "warn") return t("takeover.diagnosis.summary.warn");
+    return t("takeover.diagnosis.summary.fail");
+  };
+
+  return (
+    <Surface class="gap-2.5 px-3 py-2.5">
+      <View class="flex-row items-center justify-between gap-3">
+        <View class="min-w-0 flex-1 flex-row items-center gap-2">
+          <Text class="text-sm font-medium text-card-foreground">{t("takeover.diagnosis.title")}</Text>
+          <If when={checks().length > 0}>
+            <StatusBadge label={summaryLabel()} tone={diagnosisToneBadge(summary())} />
+          </If>
+        </View>
+        <Button
+          label={running() ? t("takeover.diagnosis.running") : t("takeover.diagnosis.run")}
+          size="sm"
+          loading={running()}
+          disabled={running()}
+          onPress={() => void run()}
+        />
+      </View>
+      <Text class="text-xs text-muted-foreground">{t("takeover.diagnosis.hint")}</Text>
+      <If when={Boolean(error())}>
+        <Text role="alert" class="text-xs text-warning">
+          {error()}
+        </Text>
+      </If>
+      <View class="gap-1.5">
+        {checks().map((item) => (
+          <View class="gap-0.5">
+            <View class="flex-row items-start gap-2">
+              <Text
+                class={`w-3 shrink-0 text-xs font-semibold ${
+                  item.tone === "pass"
+                    ? "text-success"
+                    : item.tone === "fail"
+                      ? "text-warning"
+                      : "text-muted-foreground"
+                }`}
+              >
+                {diagnosisMark(item.tone)}
+              </Text>
+              <Text class="min-w-0 flex-1 text-xs text-card-foreground">{item.title}</Text>
+            </View>
+            <If when={Boolean(item.detail)}>
+              <Text class="pl-5 text-xs leading-relaxed text-muted-foreground">{item.detail}</Text>
+            </If>
+          </View>
+        ))}
+      </View>
+      <View class="flex-row flex-wrap items-center gap-2 pt-0.5">
+        <Button
+          label={t("takeover.diagnosis.openHideOfficial")}
+          variant="ghost"
+          size="sm"
+          onPress={props.onOpenSettings}
+        />
+      </View>
+      <Text class="text-xs leading-relaxed text-muted-foreground">{t("takeover.diagnosis.quitCursorHint")}</Text>
+    </Surface>
+  );
+}
+
 export function TakeoverDialog(props: {
   origin?: DialogOrigin | null;
   onOpenSettings: () => void;
@@ -487,6 +603,8 @@ export function TakeoverDialog(props: {
               <IconButton label={t("common.refresh")} icon="refresh" loading={c.loading()} disabled={c.busy()} onPress={c.refresh} />
             </View>
           </Surface>
+
+          <DiagnosisPanel onOpenSettings={openSettings} />
 
           <If when={!c.statusError() && c.caReady()}>
             <Surface class="gap-2.5 px-3 py-2.5">

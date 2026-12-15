@@ -312,6 +312,42 @@ takeover:
       confirm: 复制命令
       hint: 将下方命令粘贴到终端执行，然后回到此页刷新状态。
       copied: 命令已复制
+  diagnosis:
+    title: 连接诊断
+    run: 重新诊断
+    running: 诊断中…
+    summary:
+      pass: 接管链路正常
+      warn: 链路已就绪，但尚未看到本地调用
+      fail: 发现问题，请按下面项修复
+    hint: 诊断只读检查本机状态，不会改动 Cursor 配置。
+    quitCursor: 退出 Cursor 使代理生效
+    quitCursorHint: 接管后若 Agent 仍打不到本地，请完全退出并重开 Grok Build / Cursor。
+    openHideOfficial: 打开「不显示官方模型」
+    checks:
+      caReady: 本地 CA 已信任
+      caMissing: 尚未初始化本地 CA
+      caUntrusted: 本地 CA 未信任
+      caUntrustedDetail: 请在接管详情中复制安装命令，于终端执行后点刷新。
+      caInvalid: 本地 CA 无效
+      takeoverOn: 接管已开启
+      takeoverOff: 接管未开启
+      takeoverDegraded: 接管状态异常
+      takeoverDegradedDetail: 代理与 Cursor 配置不一致，请关闭再重新开启接管。
+      settingsOk: "Cursor 代理已指向 %{proxy}"
+      settingsMismatch: Cursor 代理配置不一致
+      settingsMismatchDetail: 请刷新状态或重新开启接管，写入本应用的代理地址。
+      settingsIdle: 尚未写入 Cursor 代理（开启接管后生效）
+      providerOk: "已启用供应商 %{name}（%{model}）"
+      providerNone: 没有已启用的自定义供应商
+      providerNoModel: 供应商已启用，但缺少可用密钥或模型
+      hideOfficialOn: 已隐藏官方模型
+      hideOfficialOff: 官方模型仍会显示在选择器中
+      hideOfficialOffDetail: 可在系统设置中开启「不显示官方模型」，减少选错。
+      callsOk: "本地已记录 %{count} 次模型调用"
+      callsEmpty: 尚未有本地调用记录
+      callsEmptyDetail: 请完全退出并重开 Grok Build，选中自定义模型后发一条消息，再回到「调用详细」查看。
+      callsIdle: 等待接管与供应商就绪后再验证调用
   cli:
     title: 原生 Grok CLI（grokk）
     installed: 已安装
@@ -518,8 +554,8 @@ overview:
     costTotal: "合计：%{cost}"
 
 tray:
-  open: 打开 Cursor-BYOK-Next
-  tooltipUpdate: "Cursor-BYOK-Next — 有新版本 %{version}"
+  open: 打开 AlphaIO BYOK
+  tooltipUpdate: "AlphaIO BYOK — 有新版本 %{version}"
   updateAvailable: "发现新版本 v%{version}…"
 settings:
   categories:
@@ -781,9 +817,9 @@ settings:
     title: 界面
   autostart:
     title: 开机自启
-    description: 登录系统时自动启动 Cursor-BYOK-Next。
+    description: 登录系统时自动启动 AlphaIO BYOK。
     devDescription: 仅打包后的独立应用支持开机自启（当前为开发运行模式）。
-    approvalHint: 已请求开启自启，但系统尚未允许。请在系统设置的「登录项」或「启动应用」中允许 Cursor-BYOK-Next。
+    approvalHint: 已请求开启自启，但系统尚未允许。请在系统设置的「登录项」或「启动应用」中允许 AlphaIO BYOK。
   silentStart:
     title: 静默启动
     description: 启动时不显示主窗口，仅保留系统托盘图标。
@@ -817,7 +853,7 @@ settings:
     dataDir: 应用数据目录
     copy: 复制路径
     copied: 数据目录已复制
-    body: Cursor-BYOK-Next 只在本机运行，不收集任何使用数据。
+    body: AlphaIO BYOK 只在本机运行，不收集任何使用数据。
   updates:
     title: 更新
     description: 安装包与签名的更新清单都来自本项目的 GitHub Release。
