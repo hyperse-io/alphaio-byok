@@ -582,6 +582,7 @@ export function TakeoverDialog(props: {
         open={c.dialog() === "detail"}
         origin={props.origin ?? TAKEOVER_DOCK_ORIGIN}
         size="lg"
+        scroll
         title={t("takeover.dialog.detail.title")}
         cancelLabel={t("common.close")}
         onCancel={c.closeDialog}

@@ -4,6 +4,24 @@ import { appInfo } from "nsh";
 const visualTest = appInfo().name === "AlphaIO BYOK UI Tests" ? test : test.skip;
 
 for (const colorScheme of ["light", "dark"] as const) {
+  visualTest(`${colorScheme} 接管详情内容不越出弹层`, async () => {
+    const app = await open("./Visual.tsx", {
+      width: 1100,
+      height: 720,
+      platform: "macos",
+      locale: "zh-CN" as const,
+      host: { params: { colorScheme, takeoverReady: true } },
+    });
+    await app.press("id:takeover-dock-button");
+    await app.waitUntil(() => app.texts().includes("连接诊断"));
+    expect(app.texts()).toContain("复制运行命令");
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-takeover-dialog.png`);
+    await app.scroll("接管状态", 400);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-takeover-dialog-scrolled.png`);
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
   visualTest(`${colorScheme} 更新说明弹窗`, async () => {
     const app = await open("./Visual.tsx", {
       width: 1100,

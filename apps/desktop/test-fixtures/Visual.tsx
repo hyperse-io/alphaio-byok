@@ -74,13 +74,27 @@ const state: HarnessState = {
     },
   },
 };
+const takeoverParams = host.params;
+// A ready, enabled harness grows the detail dialog past the window: the
+// diagnosis panel, proxy rows and grok CLI card all render at once. `nsh test`
+// has no geometry probe, so the visual case screenshots this state instead.
+const readyState: HarnessState = {
+  ...state,
+  ca: "ready",
+  integration: "enabled",
+  settingsApplied: true,
+  caInstallCommand: null,
+  proxyUrl: "http://127.0.0.1:61613",
+  proxyPort: 61613,
+};
+const liveState: HarnessState = takeoverParams.takeoverReady ? readyState : state;
 const takeover = {
-  status: async () => state,
-  initializeCa: async () => state,
-  setEnabled: async () => state,
-  setPreferredPort: async (_port: number | null) => state,
-  setGrokCliEnabled: async (_enabled: boolean) => state,
-  setGrokCliSettings: async () => state,
+  status: async () => liveState,
+  initializeCa: async () => liveState,
+  setEnabled: async () => liveState,
+  setPreferredPort: async (_port: number | null) => liveState,
+  setGrokCliEnabled: async (_enabled: boolean) => liveState,
+  setGrokCliSettings: async () => liveState,
 };
 const sampleCall: CallRecord = {
   callId: "call-1",
