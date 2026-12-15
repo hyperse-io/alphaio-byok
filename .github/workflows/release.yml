@@ -58,12 +58,21 @@ jobs:
       - name: Verify release author
         env:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
+          RELEASE_ACTORS: ${{ vars.RELEASE_ACTORS }}
         shell: bash
         run: |
-          if [[ "${GITHUB_ACTOR}" != "${REPOSITORY_OWNER}" || "${GITHUB_TRIGGERING_ACTOR}" != "${REPOSITORY_OWNER}" ]]; then
-            echo "Only ${REPOSITORY_OWNER} may publish a release" >&2
-            exit 1
+          # Tags are pushed from maintainers' own accounts, so the owner alone
+          # would refuse every release; RELEASE_ACTORS lists the accounts that
+          # may publish on the organization's behalf.
+          if [[ "${GITHUB_ACTOR}" == "${REPOSITORY_OWNER}" ]]; then
+            exit 0
           fi
+          actors=",${RELEASE_ACTORS//[[:space:]]/},"
+          if [[ "${actors}" == *",${GITHUB_ACTOR},"* ]]; then
+            exit 0
+          fi
+          echo "Only ${REPOSITORY_OWNER} or a maintainer in RELEASE_ACTORS may publish a release (actor: ${GITHUB_ACTOR})" >&2
+          exit 1
 
       # Without the key, `nsh update-manifest` writes an unsigned manifest,
       # and the app's `publicKey` would refuse it on every machine.

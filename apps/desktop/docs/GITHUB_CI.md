@@ -93,7 +93,7 @@ push / PR / workflow_dispatch
 tag v<version> / workflow_dispatch(tag, force_rebuild)
 └── release.yml
     ├── prepare（ubuntu）
-    │   ├── 只允许 repository owner 触发
+    │   ├── 只允许 repository owner 与 `RELEASE_ACTORS` 中的维护者触发
     │   ├── NSH_UPDATE_KEY 存在且是 44 字符 base64（nsh keygen .secret 的形状）
     │   ├── check-release.mjs --tag v<version>
     │   ├── tag 指向的 commit 在 origin/main 上
@@ -149,7 +149,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 上游的检查与发布规则里，本仓库仍然成立的：
 
 1. **版本只有一个来源。** `nsh.json` 的 `version` 决定归档名、清单、release tag 和 release-notes 文件名；`check-release.mjs` 在任何不一致时失败。
-2. **发布只由 repository owner 触发，且 tag 必须已在 `main` 的历史里。**
+2. **发布只由 repository owner 或 `RELEASE_ACTORS` 里的维护者触发，且 tag 必须已在 `main` 的历史里。** 组织仓库的 tag 由维护者本人账号推送，`GITHUB_ACTOR` 不会是组织名，因此在仓库变量 `RELEASE_ACTORS`（逗号分隔的登录名）里登记可发版账号。
 3. **同一版本不重复发布。** 已 published 则失败；draft 允许复用。
 4. **发布前跑完整 CI。** `checks` job 复用 `ci.yml`，ref 固定为 tag 的 commit。
 5. **清单与产物必须一致。** `check-updater-manifest.mjs` 拒绝缺平台、多平台、url 改名、size / sha256 不符。
