@@ -243,7 +243,7 @@ fn is_installed(cert: &str) -> Result<bool> {
     }
 }
 
-const LINUX_ANCHOR_NAME: &str = "cursor-byok-next-local-ca.crt";
+const LINUX_ANCHOR_NAME: &str = "alphaio-byok-local-ca.crt";
 
 fn linux_anchor_file() -> PathBuf {
     if PathBuf::from("/etc/pki/ca-trust/source/anchors").is_dir() {

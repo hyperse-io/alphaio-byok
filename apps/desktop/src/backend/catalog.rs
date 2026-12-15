@@ -22,7 +22,7 @@ use crate::{
     providers::ProviderStore,
 };
 
-const CLI_LOCAL_MODEL_API_KEY: &str = "cursor-byok-next-local";
+const CLI_LOCAL_MODEL_API_KEY: &str = "alphaio-byok-local";
 
 const EFFORTS: [(&str, &str); 5] = [
     ("low", "Low"),
@@ -377,7 +377,7 @@ impl CatalogSettings {
     ///
     /// # Errors
     ///
-    /// Fails when `~/.cursor-byok-next` cannot be resolved.
+    /// Fails when `~/.alphaio-byok` cannot be resolved.
     pub fn managed() -> Result<Self> {
         Ok(Self::at(crate::storage::data_dir()?.join("catalog.json")))
     }
@@ -619,7 +619,7 @@ static SHARED: std::sync::OnceLock<Arc<CatalogSettings>> = std::sync::OnceLock::
 ///
 /// # Errors
 ///
-/// Fails the first time when `~/.cursor-byok-next` cannot be resolved.
+/// Fails the first time when `~/.alphaio-byok` cannot be resolved.
 pub fn shared_settings() -> Result<Arc<CatalogSettings>> {
     if let Some(settings) = SHARED.get() {
         return Ok(Arc::clone(settings));

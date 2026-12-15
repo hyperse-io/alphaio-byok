@@ -177,7 +177,7 @@ impl HarnessPaths {
     ///
     /// # Errors
     ///
-    /// Fails when the home directory cannot be resolved or `~/.cursor-byok-next`
+    /// Fails when the home directory cannot be resolved or `~/.alphaio-byok`
     /// cannot be created.
     pub fn managed() -> Result<Self> {
         let data_dir = crate::storage::data_dir()?;

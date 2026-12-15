@@ -1,5 +1,5 @@
 //! Persistent configuration and redacted UI snapshots for local Web Search /
-//! Web Fetch (`~/.cursor-byok-next/web-tools.json`).
+//! Web Fetch (`~/.alphaio-byok/web-tools.json`).
 
 use std::{
     fs,
@@ -315,7 +315,7 @@ pub struct WebToolsSettings {
 }
 
 impl WebToolsSettings {
-    /// Opens `~/.cursor-byok-next/web-tools.json`.
+    /// Opens `~/.alphaio-byok/web-tools.json`.
     pub fn managed() -> Result<Self> {
         Ok(Self::at(crate::storage::data_dir()?.join("web-tools.json")))
     }

@@ -86,7 +86,7 @@ impl ProviderStore {
         }
     }
 
-    /// Opens the managed custom providers store under `~/.cursor-byok-next/providers.json`.
+    /// Opens the managed custom providers store under `~/.alphaio-byok/providers.json`.
     pub fn managed() -> Result<Self> {
         Ok(Self::build(Store::managed()?))
     }

@@ -56,7 +56,7 @@ export const UPDATE_HEARTBEAT_MS = 30 * 60 * 1000;
 /** Coalesce chunk progress notifications to ~10 Hz to avoid saturating UI layout/repaint. */
 export const UPDATE_PROGRESS_THROTTLE_MS = 100;
 
-const STORAGE_PREFIX = "cursor-byok-next:updates";
+const STORAGE_PREFIX = "alphaio-byok:updates";
 
 const initial: UpdateState = {
   status: "idle",

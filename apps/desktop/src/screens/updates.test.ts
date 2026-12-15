@@ -249,7 +249,7 @@ test("scheduler runs an initial quiet check when autoUpdateCheck is enabled and 
 
 test("formatReleaseNotes picks the active locale section and strips redundant headings", () => {
   const bilingual = [
-    "# Cursor-BYOK-Next v0.1.1",
+    "# AlphaIO BYOK v0.1.1",
     "",
     "<!-- lang:zh-CN -->",
     "> 中文摘要",
@@ -271,7 +271,7 @@ test("formatReleaseNotes picks the active locale section and strips redundant he
   const zh = formatReleaseNotes(bilingual, "zh-CN");
   expect(zh).toContain("中文摘要");
   expect(zh.includes("English summary")).toBe(false);
-  expect(zh.includes("# Cursor-BYOK-Next")).toBe(false);
+  expect(zh.includes("# AlphaIO BYOK")).toBe(false);
 
   const en = formatReleaseNotes(bilingual, "en-US");
   expect(en).toContain("English summary");
@@ -282,7 +282,7 @@ test("formatReleaseNotes picks the active locale section and strips redundant he
   expect(formatReleaseNotes(bilingual, "ja-JP")).toContain("English summary");
 
   // Legacy notes without language markers keep full body without the duplicate H1.
-  const legacy = "# Cursor-BYOK-Next v0.1.0\n\n## 更新内容\n- 旧格式";
+  const legacy = "# AlphaIO BYOK v0.1.0\n\n## 更新内容\n- 旧格式";
   expect(formatReleaseNotes(legacy, "zh-CN")).toBe("## 更新内容\n- 旧格式");
 
   // Leading H2 headings are preserved.

@@ -126,7 +126,7 @@ impl DesktopSettings {
     ///
     /// # Errors
     ///
-    /// Fails when `~/.cursor-byok-next` cannot be resolved.
+    /// Fails when `~/.alphaio-byok` cannot be resolved.
     pub fn managed() -> Result<Self> {
         Ok(Self::load(crate::storage::data_dir()?.join("desktop.json")))
     }

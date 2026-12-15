@@ -1,5 +1,5 @@
 //! Persistent configuration and redacted UI snapshots for local Image
-//! Generation (`~/.cursor-byok-next/image-gen.json`).
+//! Generation (`~/.alphaio-byok/image-gen.json`).
 
 use std::{
     fs,
@@ -100,7 +100,7 @@ pub struct ImageGenSettings {
 }
 
 impl ImageGenSettings {
-    /// Opens `~/.cursor-byok-next/image-gen.json`.
+    /// Opens `~/.alphaio-byok/image-gen.json`.
     pub fn managed() -> Result<Self> {
         Ok(Self::at(crate::storage::data_dir()?.join("image-gen.json")))
     }

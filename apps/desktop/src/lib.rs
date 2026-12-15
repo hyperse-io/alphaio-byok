@@ -1245,7 +1245,7 @@ fn shared_call_store() -> CallStore {
     let store = CallStore::at(crate::storage::data_dir().map_or_else(
         |error| {
             tracing::error!(%error, "cannot open LLM call records");
-            std::env::temp_dir().join("cursor-byok-next-calls.db")
+            std::env::temp_dir().join("alphaio-byok-calls.db")
         },
         |dir| dir.join("calls.db"),
     ));

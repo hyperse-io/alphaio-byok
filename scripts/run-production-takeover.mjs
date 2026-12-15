@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Runs `nsh run` against the production data directory (~/.cursor-byok-next)
+// Runs `nsh run` against the production data directory (~/.alphaio-byok)
 // so a development build really takes over the installed Cursor with the same
 // trusted CA and harness.json the packaged app ("正式版") uses.
 //
-// The packaged Cursor-BYOK-Next.app owns that data directory and the
+// The packaged AlphaIO BYOK.app owns that data directory and the
 // machine-wide takeover lock, so a running production app is quit first:
 // otherwise the dev build finds the directory contended and never restores the
 // takeover. When the dev build exits, it asks whether to bring the production
@@ -19,11 +19,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const APP_DIR = join(ROOT, "apps/desktop");
-const PRODUCTION_DATA_DIR = join(homedir(), ".cursor-byok-next");
+const PRODUCTION_DATA_DIR = join(homedir(), ".alphaio-byok");
 
-const APP_NAME = "Cursor-BYOK-Next"; // CFBundleName / display name
-const APP_ID = "dev.cursorbyoknext.app"; // CFBundleIdentifier
-const PROCESS_NAME = "CursorBYOKNext"; // packaged executable, matched by pgrep -x
+const APP_NAME = "AlphaIO BYOK"; // CFBundleName / display name
+const APP_ID = "io.alphaio.byok"; // CFBundleIdentifier
+const PROCESS_NAME = "AlphaIOBYOK"; // packaged executable, matched by pgrep -x
 const PRODUCTION_APP = join("/Applications", `${APP_NAME}.app`);
 
 const isMac = process.platform === "darwin";
@@ -68,7 +68,7 @@ async function quitProductionApp() {
 }
 
 function runDevBuild() {
-  const env = { ...process.env, CURSOR_BYOK_NEXT_DATA_DIR: PRODUCTION_DATA_DIR };
+  const env = { ...process.env, ALPHAIO_BYOK_DATA_DIR: PRODUCTION_DATA_DIR };
   const child = spawn("nsh", ["run"], { cwd: APP_DIR, env, stdio: "inherit" });
   const forward = (signal) => {
     try {

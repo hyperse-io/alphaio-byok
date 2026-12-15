@@ -937,7 +937,7 @@ mod tests {
         assert!(
             raw_req
                 .to_ascii_lowercase()
-                .contains("x-title: cursor-byok-next"),
+                .contains("x-title: alphaio byok"),
             "{raw_req}"
         );
         assert!(

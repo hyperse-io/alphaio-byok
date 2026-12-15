@@ -40,8 +40,8 @@ pub struct GrokSideCallModels {
     pub prompt_suggestions_reasoning_effort: Option<String>,
 }
 
-const BLOCK_START: &str = "# >>> cursor-byok-next grokk >>>";
-const BLOCK_END: &str = "# <<< cursor-byok-next grokk <<<";
+const BLOCK_START: &str = "# >>> alphaio-byok grokk >>>";
+const BLOCK_END: &str = "# <<< alphaio-byok grokk <<<";
 const REASONING_EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
 const fn default_true() -> bool {
@@ -841,7 +841,7 @@ fn write_atomic(path: &Path, content: &str) -> Result<()> {
         .file_name()
         .and_then(|value| value.to_str())
         .unwrap_or("file");
-    let temp = path.with_file_name(format!(".{file_name}.cursor-byok-next.tmp"));
+    let temp = path.with_file_name(format!(".{file_name}.alphaio-byok.tmp"));
     fs::write(&temp, content)?;
     fs::rename(&temp, path)?;
     Ok(())
@@ -902,12 +902,12 @@ mod tests {
     #[test]
     fn renders_windows_cmd_launcher_with_setlocal_and_dynamic_port_lookup() {
         let cmd = render_windows_cmd_launcher(
-            Path::new(r"C:\Users\demo\.cursor-byok-next"),
+            Path::new(r"C:\Users\demo\.alphaio-byok"),
             "demo-token",
             &GrokCliSettings::default(),
         );
         assert!(cmd.contains("setlocal EnableExtensions"));
-        assert!(cmd.contains(r#"set "_cbn_dir=C:\Users\demo\.cursor-byok-next""#));
+        assert!(cmd.contains(r#"set "_cbn_dir=C:\Users\demo\.alphaio-byok""#));
         assert!(cmd.contains(r#"set "GROK_HTTP_COMPATIBILITY=http1.1""#));
         assert!(cmd.contains(r#"set "ALL_PROXY=""#));
         assert!(cmd.contains(r#"set "CURSOR_AUTH_TOKEN=demo-token""#));
@@ -1036,7 +1036,7 @@ mod tests {
     #[test]
     fn windows_cmd_launcher_includes_grok_cli_setting_overrides() {
         let cmd = render_windows_cmd_launcher(
-            Path::new(r"C:\Users\demo\.cursor-byok-next"),
+            Path::new(r"C:\Users\demo\.alphaio-byok"),
             "demo-token",
             &GrokCliSettings {
                 prompt_suggestions: false,

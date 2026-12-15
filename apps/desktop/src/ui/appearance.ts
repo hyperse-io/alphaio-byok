@@ -1,7 +1,7 @@
 import { appInfo, setColorScheme, Storage } from "nsh";
 
 /** Where the app's own appearance choice lives; absent follows the system. */
-export const APPEARANCE_KEY = "cursor-byok-next:appearance";
+export const APPEARANCE_KEY = "alphaio-byok:appearance";
 
 export function appearanceStorageKey() {
   return appInfo().development ? `${APPEARANCE_KEY}:dev` : APPEARANCE_KEY;

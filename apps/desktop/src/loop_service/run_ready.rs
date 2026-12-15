@@ -264,7 +264,7 @@ pub(super) fn subagent_model_config(
 mod tests {
     use super::*;
 
-    const SERVED_MODEL_ID: &str = "plugin:dev.cursorbyoknext.plugins.magpie/magpie/missing/model";
+    const SERVED_MODEL_ID: &str = "plugin:io.alphaio.byok.plugins.magpie/magpie/missing/model";
 
     #[test]
     fn summarization_uses_the_resolved_model_identity() {

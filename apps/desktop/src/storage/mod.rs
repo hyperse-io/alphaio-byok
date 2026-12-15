@@ -1,4 +1,4 @@
-//! The app's own data directory: `~/.cursor-byok-next` (or `~/.cursor-byok-next-dev` in development).
+//! The app's own data directory: `~/.alphaio-byok` (or `~/.alphaio-byok-dev` in development).
 //!
 //! Every store (`harness.json`, `ca/`, `desktop.json`, `calls.db`,
 //! `providers.json`, `rules/`) lives under this one path, so it is resolved
@@ -192,7 +192,7 @@ mod tests {
         let resolved =
             resolve_data_dir_path(Some(OsStr::new("   ")), home, RuntimeProfile::Production)
                 .unwrap();
-        assert_eq!(resolved, PathBuf::from("/Users/test/.cursor-byok-next"));
+        assert_eq!(resolved, PathBuf::from("/Users/test/.alphaio-byok"));
     }
 
     #[test]
@@ -200,27 +200,27 @@ mod tests {
         let home = Some(PathBuf::from("/Users/test"));
         assert_eq!(
             resolve_data_dir_path(None, home.clone(), RuntimeProfile::Development).unwrap(),
-            PathBuf::from("/Users/test/.cursor-byok-next-dev")
+            PathBuf::from("/Users/test/.alphaio-byok-dev")
         );
         assert_eq!(
             resolve_data_dir_path(None, home, RuntimeProfile::Production).unwrap(),
-            PathBuf::from("/Users/test/.cursor-byok-next")
+            PathBuf::from("/Users/test/.alphaio-byok")
         );
     }
 
     #[test]
     fn detects_nsh_dev_host_executables_across_platforms() {
         assert!(running_from_nsh_dev_host(Some(Path::new(
-            "/tmp/nsh-app-nsh-app-cursor-byok-next-macos-host"
+            "/tmp/nsh-app-nsh-app-alphaio-byok-macos-host"
         ))));
         assert!(running_from_nsh_dev_host(Some(Path::new(
-            "/tmp/nsh-app-nsh-app-cursor-byok-next-linux-host"
+            "/tmp/nsh-app-nsh-app-alphaio-byok-linux-host"
         ))));
         assert!(running_from_nsh_dev_host(Some(Path::new(
-            r"C:\target\nsh-app-nsh-app-cursor-byok-next-windows-host.exe"
+            r"C:\target\nsh-app-nsh-app-alphaio-byok-windows-host.exe"
         ))));
         assert!(!running_from_nsh_dev_host(Some(Path::new(
-            "/Applications/Cursor-BYOK-Next.app/Contents/MacOS/Cursor-BYOK-Next"
+            "/Applications/AlphaIO BYOK.app/Contents/MacOS/AlphaIO BYOK"
         ))));
         assert!(!running_from_nsh_dev_host(None));
     }

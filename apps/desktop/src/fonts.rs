@@ -2,7 +2,7 @@
 //!
 //! Keeps the release binary free of multi-megabyte CJK font assets while
 //! letting Windows users opt into a unified multi-weight Latin + CJK typeface
-//! cached under `~/.cursor-byok-next/fonts/`.
+//! cached under `~/.alphaio-byok/fonts/`.
 
 use std::{
     fs,
@@ -50,7 +50,7 @@ pub struct FontCache {
 }
 
 impl FontCache {
-    /// Resolves the managed cache path under `~/.cursor-byok-next/fonts/`.
+    /// Resolves the managed cache path under `~/.alphaio-byok/fonts/`.
     ///
     /// # Errors
     ///

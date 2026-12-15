@@ -1,5 +1,5 @@
 {
-  "name": "cursor-byok-next",
+  "name": "alphaio-byok",
   "private": true,
   "scripts": {
     "preflight": "node scripts/preflight-release.mjs",

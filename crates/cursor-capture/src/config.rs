@@ -76,7 +76,7 @@ fn positive_or(value: i32, fallback: i32) -> i32 {
 pub fn default_database_path() -> PathBuf {
     dirs::home_dir().map_or_else(
         || PathBuf::from(DEFAULT_DATABASE_NAME),
-        |home| home.join(".cursor-byok-next").join(DEFAULT_DATABASE_NAME),
+        |home| home.join(".alphaio-byok").join(DEFAULT_DATABASE_NAME),
     )
 }
 

@@ -535,7 +535,7 @@ mod tests {
 
     #[test]
     fn adds_and_removes_windows_path_entries_case_insensitively() {
-        let entry = r"C:\Users\demo\.cursor-byok-next\cli\bin";
+        let entry = r"C:\Users\demo\.alphaio-byok\cli\bin";
         let base = r"%USERPROFILE%\bin;C:\Tools";
         assert!(!windows_path_contains(base, entry));
 
@@ -543,7 +543,7 @@ mod tests {
         assert!(windows_path_contains(&added, entry));
         assert!(windows_path_contains(
             &added,
-            r"c:\users\demo\.cursor-byok-next\cli\bin\"
+            r"c:\users\demo\.alphaio-byok\cli\bin\"
         ));
         assert_eq!(add_windows_path_entry(&added, entry), added);
 

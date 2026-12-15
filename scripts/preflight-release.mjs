@@ -134,7 +134,7 @@ run("workspace tests", "cargo", [
   "--workspace",
   "--all-targets",
   "--exclude",
-  "nsh-app-cursor-byok-next",
+  "nsh-app-alphaio-byok",
 ]);
 run("app check", "nsh", ["check"], { cwd: APP_ROOT });
 run("app build", "nsh", ["build"], { cwd: APP_ROOT });

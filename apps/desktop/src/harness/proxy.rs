@@ -40,7 +40,7 @@ pub const UPSTREAM_URL_HEADER: &str = "x-server-upstream-url";
 /// Internal response header set by `backend::proxy` when a locally routed
 /// request was forwarded upstream, stripped by `CursorRelay` before returning.
 #[cfg(feature = "cursor-capture")]
-pub const ROUTE_HEADER: &str = "x-cursor-byok-route";
+pub const ROUTE_HEADER: &str = "x-alphaio-byok-route";
 
 /// Capture sink and live toggle injected into the MITM proxy when the
 /// `cursor-capture` feature is enabled.
