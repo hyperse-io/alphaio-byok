@@ -53,39 +53,39 @@
     </radialGradient>
   </defs>
 
-  <!-- Rounded tile -->
+  <!-- Rounded tile, full bleed: the mark carries the icon, the tile leaves no margin -->
   <rect width="256" height="256" rx="58" fill="url(#tile-bg)"/>
   <rect width="256" height="256" rx="58" fill="url(#tile-dome)"/>
 
   <!-- Aura -->
-  <circle cx="128" cy="118" r="86" fill="url(#aura)"/>
+  <circle cx="128" cy="118" r="100" fill="url(#aura)"/>
 
   <!-- Drop shadow beneath the mark -->
-  <ellipse cx="128" cy="196" rx="62" ry="14" fill="url(#hex-shadow)"/>
+  <ellipse cx="128" cy="208" rx="72" ry="16" fill="url(#hex-shadow)"/>
 
   <!-- Hexagon: pointy-top, centered -->
-  <path d="M128 44 L194 82 L194 158 L128 196 L62 158 L62 82 Z"
+  <path d="M128 32 L205 76 L205 164 L128 208 L51 164 L51 76 Z"
         fill="url(#hex-fill)"/>
 
   <!-- Hexagon inner rim line -->
-  <path d="M128 44 L194 82 L194 158 L128 196 L62 158 L62 82 Z"
-        fill="none" stroke="url(#hex-rim)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M128 32 L205 76 L205 164 L128 208 L51 164 L51 76 Z"
+        fill="none" stroke="url(#hex-rim)" stroke-width="2.9" stroke-linejoin="round"/>
 
   <!-- Inner recessed hexagon (depth) -->
-  <path d="M128 60 L180 90 L180 150 L128 180 L76 150 L76 90 Z"
+  <path d="M128 50 L180 85 L180 155 L128 190 L68 155 L68 85 Z"
         fill="#0E1124" fill-opacity="0.55"/>
-  <path d="M128 60 L180 90 L180 150 L128 180 L76 150 L76 90 Z"
-        fill="none" stroke="#8B7BFF" stroke-opacity="0.25" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M128 50 L180 85 L180 155 L128 190 L68 155 L68 85 Z"
+        fill="none" stroke="#8B7BFF" stroke-opacity="0.25" stroke-width="1.7" stroke-linejoin="round"/>
 
   <!-- Letter A: two legs + crossbar, geometrically centered -->
-  <path d="M128 78 L164 168 L146 168 L139 150 L117 150 L110 168 L92 168 Z"
+  <path d="M128 71 L170 176 L149 176 L141 155 L115 155 L107 176 L86 176 Z"
         fill="url(#letter-fill)"/>
 
   <!-- Counter (inner triangle) to carve the A's hole -->
-  <path d="M128 112 L138 140 L118 140 Z" fill="#12142B"/>
+  <path d="M128 111 L140 143 L116 143 Z" fill="#12142B"/>
 
   <!-- Accent node: small violet dot on the A apex -->
-  <circle cx="128" cy="80" r="5" fill="#C4B5FD"/>
+  <circle cx="128" cy="74" r="6" fill="#C4B5FD"/>
 
   <!-- Vignette on top -->
   <rect width="256" height="256" rx="58" fill="url(#tile-vignette)"/>
