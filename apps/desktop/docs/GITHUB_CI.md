@@ -159,7 +159,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 
 ## 与上游不同、且本仓库特有的约束
 
-- **`NSH_UPDATE_KEY` 需要用户自己配。** 本机密钥在 `~/.nsh-keys/alphaio-byok/update.{pub,secret}`；`.pub` 已写进 `apps/desktop/nsh.json`，`.secret` 通过 `gh secret set NSH_UPDATE_KEY < ~/.nsh-keys/alphaio-byok/update.secret` 配到仓库。丢失 `.secret` 只能换钥并重新发布一个应用构建（公钥写在已安装的应用里）。
+- **`NSH_UPDATE_KEY` 需要用户自己配。** 本机密钥在 `~/.nsh-keys/alphaio-byok/update.{pub,secret}`；`.pub` 已写进 `apps/desktop/nsh.json`，`.secret` 通过 `gh secret set NSH_UPDATE_KEY < ~/.nsh-keys/alphaio-byok/update.secret` 配到仓库。丢失 `.secret` 只能换钥并重新发布一个应用构建（公钥写在已安装的应用里）。2026-12-15 发 0.1.1 时因找不到 `.secret` 换过一次钥（build 3）：此前的 0.1.0 安装需手动重装，之后的应用内更新才恢复。
 - **macOS 归档未公证。** `nsh package --target macos` 是 ad hoc 签名；Gatekeeper 可能要求用户确认首次启动，`SECURITY.md` 里写明。
 - **Linux 与 Windows 的归档在同一 workflow 里跨 runner 汇总。** 因此 `finalize` 必须在 ubuntu 上跑 `nsh`（CLI 的 update-manifest 是跨平台的），不能用发布机本地的 CLI 版本。
 
