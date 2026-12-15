@@ -8,6 +8,7 @@ import type { CallRecord } from "alphaio-byok/native";
 import { continuityEase, motion, playDirectionalReveal } from "../ui/motion";
 import { headingWeightClass, rootInterfaceFontClass } from "../ui/fonts";
 import type { DialogOrigin } from "../ui/Dialog";
+import { BrandLockup } from "../ui/Brand";
 import { NavigationGroup, NavigationItem, NotificationDot, Surface } from "../ui/Surface";
 import { CallDetails } from "./CallDetails";
 import { Calls, type CallLog } from "./Calls";
@@ -365,6 +366,11 @@ export function Cursor(props: { takeover: CursorTakeover; calls: CallLog; deskto
           <View style={titleMotion.style}>
             <Text role="header" class={`text-xl text-foreground ${headingWeightClass()}`}>{title()}</Text>
           </View>
+          {/* Windows keeps the top right free for its native caption buttons; on
+              macOS and Linux the header's trailing edge carries the app's mark. */}
+          <If when={platform.os !== "windows"}>
+            <BrandLockup />
+          </If>
         </View>
 
         <View class="min-h-0 flex-1" style={pageMotion.style}>
