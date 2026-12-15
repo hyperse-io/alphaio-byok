@@ -555,7 +555,9 @@ rh(used, max) = Xx(used, max) && (
      || (used >= usedTokensToPersist) )                   # 第三项同样是客户端内部项
 ```
 
-`max` 是 `tokenDetails.maxTokens`，来自客户端对自身 usage 的归一化：`extended_usage` 的 `max_tokens` 位（`121.js` `resolveExtendedUsage({... maxTokens: e.maxTokens ...})`）。本仓库在 `inference/mod.rs:1210` 用 context window 填这个位；上游 `docs/up_sample.json:1450` 同样是 `256000`。**没有这个分母，`unused_percent_*` 与 self-summary 的 0.9 窗口都算不出来。**
+`max` 是 `tokenDetails.maxTokens`，来自客户端对自身 usage 的归一化：`extended_usage` 的 `max_tokens` 位（`121.js` `resolveExtendedUsage({... maxTokens: e.maxTokens ...})`）。本仓库在 `loop_service/response_info.rs` 的 `usage_responses()` 里用 context window 填这个位；上游 `docs/up_sample.json:1450` 同样是 `256000`。**没有这个分母，`unused_percent_*` 与 self-summary 的 0.9 窗口都算不出来。**
+
+分子 `used` 取自 `extended_usage.context_input_tokens ?? input_tokens`（`121.js` `resolveExtendedUsage`）。field 7 是谓词「这段字节是什么」的一环：`input_tokens` 是账单口径，缓存命中的回合会比实际占用小得多，用它当分子会让压缩晚触发。本仓库自 2026-12-15 起在 `InferenceExtendedUsageInfo.context_input_tokens` 写出 `Usage::context_input_tokens`（Anthropic 为 `input + cache_read`），provider 未单独回报时留空，客户端自动回退到 `input_tokens`。
 
 上游 `docs/up_sample.json:762-782`（窗口 256k）的合成结果：
 
