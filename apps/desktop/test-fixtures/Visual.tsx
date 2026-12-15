@@ -18,7 +18,7 @@ if (host.params.showUpdate) {
     status: downloading ? "downloading" : "available",
     update: {
       version: "1.1.0",
-      notes: `# Cursor-BYOK-Next v1.1.0
+      notes: `# AlphaIO BYOK v1.1.0
 
 第二个公开版本：在本地接管里补齐 Auto-Review、Web 工具与图像生成三条链路。
 
@@ -33,7 +33,7 @@ if (host.params.showUpdate) {
 - local loop 保真：握手时的 reasoning effort、fast、max mode 会保留
 - 模型名称现已在所有页面中一致显示
 
-详见 [发布说明](https://github.com/sandogeek/cursor-byok-next/releases)。
+详见 [发布说明](https://github.com/hyperse-io/alphaio-byok/releases)。
 `,
       url: "https://example.com/app.zip",
       canInstall: true,
@@ -54,7 +54,7 @@ const state: HarnessState = {
   integration: "disabled",
   settingsApplied: false,
   preferredProxyPort: null,
-  dataDir: "/Users/test/.cursor-byok-next",
+  dataDir: "/Users/test/.alphaio-byok",
   caInstallCommand: "sudo security add-trusted-cert placeholder-ca.crt",
   grokCli: {
     supported: true,

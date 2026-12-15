@@ -25,7 +25,7 @@ const missing: HarnessState = {
   integration: "disabled",
   settingsApplied: false,
   preferredProxyPort: null,
-  dataDir: "/Users/test/.cursor-byok-next",
+  dataDir: "/Users/test/.alphaio-byok",
   grokCli: {
     supported: true,
     installed: false,
@@ -270,7 +270,7 @@ function options(
               ...current.grokCli,
               installed: next,
               command: next
-                ? "export PATH='/Users/test/.cursor-byok-next/cli/bin':\"$PATH\""
+                ? "export PATH='/Users/test/.alphaio-byok/cli/bin':\"$PATH\""
                 : "HTTPS_PROXY='http://127.0.0.1:39831' grok",
             },
           };
@@ -956,13 +956,13 @@ test("界面语言跟随设备，切换后立即翻译并记住选择", async ()
   await app.press("English");
   expect(app.texts()).toContain("System settings");
   expect(app.texts()).not.toContain("系统设置");
-  expect(app.storage()["cursor-byok-next:locale:dev"]).toBe("en-US");
-  expect(app.storage()["cursor-byok-next:locale"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:locale:dev"]).toBe("en-US");
+  expect(app.storage()["alphaio-byok:locale"]).toBeUndefined();
   await app.press("id:settings-language");
   await app.press("中文");
   expect(app.texts()).toContain("系统设置");
-  expect(app.storage()["cursor-byok-next:locale:dev"]).toBe("zh-CN");
-  expect(app.storage()["cursor-byok-next:locale"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:locale:dev"]).toBe("zh-CN");
+  expect(app.storage()["alphaio-byok:locale"]).toBeUndefined();
 });
 
 test("调用详细页显示调用记录与详情", async () => {
@@ -1363,7 +1363,7 @@ test("系统设置页保存端口与清理存储都走真实边界", async () =>
   const app = await open("./test-fixtures/App.tsx", options(ready, calls, recordedCalls));
   await app.press("系统设置");
   expect(app.texts()).toContain("代理端口");
-  expect(app.texts()).toContain("/Users/test/.cursor-byok-next");
+  expect(app.texts()).toContain("/Users/test/.alphaio-byok");
   expect(app.texts()).toContain("1 条调用 · 1 条请求 · 1 个响应块");
   expect(app.enabled("保存端口")).toBe(false);
   await app.clear("id:settings-port");
@@ -1493,22 +1493,22 @@ test("系统设置页的外观与语言选择立即生效并记住", async () =>
   expect(calls).toEqual([]);
   await app.press("系统设置");
   await app.press("暗色");
-  expect(app.storage()["cursor-byok-next:appearance:dev"]).toBe("dark");
-  expect(app.storage()["cursor-byok-next:appearance"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:appearance:dev"]).toBe("dark");
+  expect(app.storage()["alphaio-byok:appearance"]).toBeUndefined();
   expect(app.texts()).toContain("跟随系统");
   expect(calls).toEqual(["appearance:dark"]);
   await app.press("亮色");
   expect(calls).toEqual(["appearance:dark", "appearance:light"]);
   await app.press("跟随系统");
-  expect(app.storage()["cursor-byok-next:appearance:dev"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:appearance:dev"]).toBeUndefined();
   expect(calls).toEqual(["appearance:dark", "appearance:light", "appearance:system"]);
   expect(app.texts()).toContain("外观");
   await app.press("id:settings-language");
   await app.press("English");
   expect(app.texts()).toContain("Appearance");
   expect(app.texts()).not.toContain("外观");
-  expect(app.storage()["cursor-byok-next:locale:dev"]).toBe("en-US");
-  expect(app.storage()["cursor-byok-next:locale"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:locale:dev"]).toBe("en-US");
+  expect(app.storage()["alphaio-byok:locale"]).toBeUndefined();
 });
 
 test("打包模式下外观与语言写入生产存储键", async () => {
@@ -1517,18 +1517,18 @@ test("打包模式下外观与语言写入生产存储键", async () => {
     ...setup.modules,
     nsh: {
       ...setup.modules?.nsh,
-      appInfo: () => ({ id: "dev.cursorbyoknext.app", name: "Cursor-BYOK-Next", version: "0.0.1", build: 1, development: false }),
+      appInfo: () => ({ id: "io.alphaio.byok", name: "AlphaIO BYOK", version: "0.0.1", build: 1, development: false }),
     },
   };
   const app = await open("./test-fixtures/App.tsx", setup);
   await app.press("系统设置");
   await app.press("暗色");
-  expect(app.storage()["cursor-byok-next:appearance"]).toBe("dark");
-  expect(app.storage()["cursor-byok-next:appearance:dev"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:appearance"]).toBe("dark");
+  expect(app.storage()["alphaio-byok:appearance:dev"]).toBeUndefined();
   await app.press("id:settings-language");
   await app.press("English");
-  expect(app.storage()["cursor-byok-next:locale"]).toBe("en-US");
-  expect(app.storage()["cursor-byok-next:locale:dev"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:locale"]).toBe("en-US");
+  expect(app.storage()["alphaio-byok:locale:dev"]).toBeUndefined();
 });
 
 test("检查到更新时弹出带 Markdown 的对话框", async () => {
@@ -1661,7 +1661,7 @@ test("启动或后台发现更新时仅在侧栏与托盘亮红点不弹窗，�
 
   await app.press("id:nav-settings");
   await app.waitUntil(() => !app.shows("id:nav-settings-update-dot"));
-  expect(app.storage()["cursor-byok-next:updates:acknowledgedVersion:dev"]).toBe("1.1.0");
+  expect(app.storage()["alphaio-byok:updates:acknowledgedVersion:dev"]).toBe("1.1.0");
   expect(app.accessibility("id:settings-tab-about")?.selected).toBe(true);
   expect(app.texts()).not.toContain("界面");
   expect(app.texts()).toContain("有新版本 1.1.0。");
@@ -1670,9 +1670,9 @@ test("启动或后台发现更新时仅在侧栏与托盘亮红点不弹窗，�
   expect(trayStates.at(-1)?.menuLabels).toContain("发现新版本 v1.1.0…");
 
   await app.press("id:settings-auto-update");
-  expect(app.storage()["cursor-byok-next:updates:autoCheck:dev"]).toBe("false");
+  expect(app.storage()["alphaio-byok:updates:autoCheck:dev"]).toBe("false");
   await app.press("id:settings-auto-update");
-  expect(app.storage()["cursor-byok-next:updates:autoCheck:dev"]).toBeUndefined();
+  expect(app.storage()["alphaio-byok:updates:autoCheck:dev"]).toBeUndefined();
 
   await app.press("供应商");
   await app.press("id:nav-settings");
@@ -1688,7 +1688,7 @@ test("原生外观失败时仍保留外观选择", async () => {
   const app = await open("./test-fixtures/App.tsx", setup);
   await app.press("系统设置");
   await app.press("暗色");
-  expect(app.storage()["cursor-byok-next:appearance:dev"]).toBe("dark");
+  expect(app.storage()["alphaio-byok:appearance:dev"]).toBe("dark");
   expect(app.texts()).toContain("外观");
   expect(app.texts()).toContain("暗色");
 });
@@ -1906,7 +1906,7 @@ test("打包模式下开机自启同步系统状态、支持待批准提示与�
     ...setup.modules,
     nsh: {
       ...setup.modules?.nsh,
-      appInfo: () => ({ id: "dev.cursorbyoknext.app", name: "Cursor-BYOK-Next", version: "0.0.1", build: 1, development: false }),
+      appInfo: () => ({ id: "io.alphaio.byok", name: "AlphaIO BYOK", version: "0.0.1", build: 1, development: false }),
     },
     "nsh/desktop": {
       "Application.launchAtLogin": async () => launchAtLogin,
@@ -1923,14 +1923,14 @@ test("打包模式下开机自启同步系统状态、支持待批准提示与�
   const app = await open("./test-fixtures/App.tsx", setup);
   await app.press("系统设置");
   expect(app.enabled("id:settings-autostart")).toBe(true);
-  expect(app.texts()).toContain("登录系统时自动启动 Cursor-BYOK-Next。");
+  expect(app.texts()).toContain("登录系统时自动启动 AlphaIO BYOK。");
   await app.press("id:settings-autostart");
   expect(calls).toEqual(["autostart-off"]);
 
   pendingApproval = true;
   await app.press("id:settings-autostart");
   expect(calls).toEqual(["autostart-off", "autostart-on"]);
-  expect(app.texts()).toContain("已请求开启自启，但系统尚未允许。请在系统设置的「登录项」或「启动应用」中允许 Cursor-BYOK-Next。");
+  expect(app.texts()).toContain("已请求开启自启，但系统尚未允许。请在系统设置的「登录项」或「启动应用」中允许 AlphaIO BYOK。");
 
   failNext = true;
   await app.press("id:settings-autostart");

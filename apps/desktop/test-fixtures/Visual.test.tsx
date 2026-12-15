@@ -1,7 +1,7 @@
 import { expect, open, test } from "nsh/test";
 import { appInfo } from "nsh";
 
-const visualTest = appInfo().name === "Cursor-BYOK-Next UI Tests" ? test : test.skip;
+const visualTest = appInfo().name === "AlphaIO BYOK UI Tests" ? test : test.skip;
 
 for (const colorScheme of ["light", "dark"] as const) {
   visualTest(`${colorScheme} 更新说明弹窗`, async () => {
@@ -14,7 +14,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     await app.waitUntil(() => app.texts().includes("更新到 v1.1.0"));
     expect(app.texts()).toContain("新功能");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-update-dialog.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-update-dialog.png`);
   });
 
   visualTest(`${colorScheme} 更新下载进度`, async () => {
@@ -26,7 +26,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       host: { params: { colorScheme, showUpdate: true, updateStatus: "downloading" } },
     });
     await app.waitUntil(() => app.texts().includes("正在下载更新…"));
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-update-downloading.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-update-downloading.png`);
   });
 }
 
@@ -39,40 +39,40 @@ for (const colorScheme of ["light", "dark"] as const) {
       locale: "zh-CN" as const,
       host: { params: { colorScheme } },
     });
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}.png`);
     await app.press("数据概览");
     expect(app.texts()).toContain("Token 用量");
     expect(app.texts()).toContain("LLM 调用");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-overview.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-overview.png`);
     await app.press("供应商");
     await app.press("安装本地 CA…");
     expect(app.texts()).toContain("安装本地 CA");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-dialog.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-dialog.png`);
     await app.keyboard.press("Escape");
     expect(app.texts()).not.toContain("证书授权需要管理员密码。应用只复制命令，不会替你执行。");
     await app.press("调用详细");
     expect(app.texts()).toContain("GPT-5");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-calls.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-calls.png`);
     await app.press("查看 GPT-5 的详情");
     expect(app.texts()).toContain("Call ID");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-call-details.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-call-details.png`);
     await app.press("返回");
     await app.press("供应商");
     await app.waitUntil(() => app.texts().includes("Local Magpie"));
     expect(app.texts()).toContain("127.0.0.1:3425 · 0 个模型 · 只读同步");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-providers.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-providers.png`);
     await app.press("id:provider-row-acme-openai");
     await app.waitUntil(() => app.texts().includes("1.0M"));
     expect(app.texts()).toContain("其他");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-provider-detail.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-provider-detail.png`);
     await app.scroll("模型目录", 400);
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-provider-models.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-provider-models.png`);
     // 详情是对话框，滚到底部也能直接点关闭。
     await app.press("id:provider-detail-close");
     await app.waitUntil(() => !app.texts().includes("删除供应商"));
     await app.press("id:provider-row-local-magpie");
     await app.waitUntil(() => app.texts().includes("本地网关地址"));
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-local-magpie-detail.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-local-magpie-detail.png`);
     await app.press("id:provider-detail-close");
     await app.waitUntil(() => !app.texts().includes("本地网关地址"));
     // Escape 关闭添加弹窗这一步在本机渲染器上一直失败（早于页头改动），放在最后，
@@ -80,18 +80,18 @@ for (const colorScheme of ["light", "dark"] as const) {
     await app.press("id:providers-add-open");
     await app.waitUntil(() => app.texts().includes("自定义供应商"));
     await app.press("OpenAI Responses");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-provider-add.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-provider-add.png`);
     await app.keyboard.press("Escape");
     await app.waitUntil(() => !app.texts().includes("自定义供应商"));
     await app.press("系统设置");
-    expect(app.texts()).toContain("/Users/test/.cursor-byok-next");
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-settings.png`);
+    expect(app.texts()).toContain("/Users/test/.alphaio-byok");
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-settings.png`);
     await app.press("id:settings-language");
     await app.waitUntil(() => app.texts().includes("English"));
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-settings-select-open.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-settings-select-open.png`);
     await app.keyboard.press("Escape");
     await app.scroll("本地端口", 400);
-    await app.screenshot(`/tmp/cursor-byok-next-${colorScheme}-settings-appearance.png`);
+    await app.screenshot(`/tmp/alphaio-byok-${colorScheme}-settings-appearance.png`);
     await app.window("main").pressClose();
     expect(app.window("main").state()?.visible).toBe(false);
     await app.host.send("tray.open", {});
