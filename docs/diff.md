@@ -97,7 +97,7 @@ user 消息里 upstream 多出的块：`<user_rules>`（6 条，含 `使用中�
 | thinking 结束 | 无 `is_final` 帧 | `{is_final:true}` 两个（thinking、text） | 行为差异，但不是错误 |
 | `first_output_timing` | 有（`provider_ttft_ms/server_first_output_ms/server_dispatch_ms`） | 无 | 客户端 TTFT 埋点/首流观测走兜底 |
 | `invocation_id` | 靠后（usage 前） | 第一帧 | 无（客户端只 resolve promise） |
-| `usage` | prompt 20082 / completion 50 / cache_read 12416 / max 256000 | 31196 / 143 / 无 cache / max 356000 | 本地缺 cache 数（provider 未回）、缺 `context_input_tokens`（**proto 也还没有 field 7**） |
+| `usage` | prompt 20082 / completion 50 / cache_read 12416 / max 256000 | 31196 / 143 / 无 cache / max 356000 | 本地 cache 数取决于 provider 是否回；`context_input_tokens` **已对齐**（proto field 7 + `usage_responses` 透传，见 `RUN_READY_PARITY.md` §A4） |
 | `response_info` | 有：`id、model、created_at、messages[assistant{content, reasoning_parts[{signature, model_name}], model_provider_message_id}]` | **已对齐**（`loop_service/response_info.rs`）：同一事件流累加出 canonical 消息，`invocation_end` 前发出 | 未填 `reasoning_parts.is_redacted`（只在真 redacted 时置 true）；`model_provider_message_id` 留空，本 loop 拿不到 provider 自己的消息 id；空回合不发消息，保留客户端自己的错误处理 |
 | `invocation_end` / `end_stream` | 一致 | 一致 | — |
 
@@ -116,9 +116,10 @@ user 消息里 upstream 多出的块：`<user_rules>`（6 条，含 `使用中�
 | `RunInferenceRunReady` | 27 `accepts_delta_base_seeds`、29 `routed_speculation`、30 `silent_slide_notice`、31 `stream_resumption` |
 | `RunInferenceHeartbeat` | 4 `resume_result`；`accepts_compressed_speculative_invocations` |
 | `RunInferenceServerMessage` / `ClientMessage` | 100 `seq` / `append_seq`（断流续传） |
-| `InferenceExtendedUsageInfo` | 7 `context_input_tokens` |
 
 这些是可选的（不启用则客户端走全量/非续传），但 `supports_delta_base_seeds`、`accepts_delta_base_seeds`、`prompt_cache_key`、`seq` 是 upstream 已经在用的路径，后面要接 delta/续传就绕不开。
+
+`InferenceExtendedUsageInfo` 的 7 `context_input_tokens` 已从这张表移出：`run_inference.proto` 已声明该字段并在 `usage_responses` 写出（2026-12-15）。
 
 `invoke_model` 的 `compressed_request` 本地目前是显式拒绝的（`inference/mod.rs:683`：`"RunInference delta or compressed requests are not supported"`）。这条分支保留：本地不广告 `request_compression`，压缩体在本地链路上不可能出现；即便出现也不该被静默接受。取舍理由见 `apps/desktop/docs/RUN_READY_PARITY.md` §C。
 

@@ -122,16 +122,22 @@ fn persists_round_trips_and_rotates_enabled_keys() {
     let first = store.resolve_call(&full_id).unwrap();
     let second = store.resolve_call(&full_id).unwrap();
     let third = store.resolve_call(&full_id).unwrap();
-    assert_eq!(first.secret, "sk-first-key-1111");
-    assert_eq!(second.secret, "sk-second-key-2222");
-    assert_eq!(third.secret, "sk-first-key-1111");
+    assert_eq!(first.secret_for(0), "sk-first-key-1111");
+    assert_eq!(second.secret_for(0), "sk-second-key-2222");
+    assert_eq!(third.secret_for(0), "sk-first-key-1111");
+    // A retry continues through the remaining keys instead of reusing the one
+    // that just failed.
+    assert_eq!(first.secret_for(1), "sk-second-key-2222");
+    assert_eq!(second.secret_for(1), "sk-first-key-1111");
+    assert_eq!(first.secrets.len(), 2);
     assert_eq!(first.protocol, ProtocolKind::OpenAiResponses);
 
     store
         .set_key_enabled(&id, &first_key_id, Toggle::Disabled)
         .unwrap();
     let fourth = store.resolve_call(&full_id).unwrap();
-    assert_eq!(fourth.secret, "sk-second-key-2222");
+    assert_eq!(fourth.secret_for(0), "sk-second-key-2222");
+    assert_eq!(fourth.secrets.len(), 1);
 
     // Re-open from disk and check mode + catalog filtering.
     #[cfg(unix)]

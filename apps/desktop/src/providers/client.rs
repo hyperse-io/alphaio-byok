@@ -35,6 +35,13 @@ const MAX_DECISION_ERROR_BYTES: usize = 64 * 1024;
 /// A probe that has no connection by then says so, as Magpie's
 /// `connectWait` does: a dead host costs one wait, not one per probe.
 const PROBE_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// How many times one inference may be sent, first attempt included.
+const MAX_ATTEMPTS: usize = 3;
+/// No further attempt starts once a turn has spent this long failing, so a
+/// relay that answers nothing cannot hold it for three full timeouts.
+const RETRY_BUDGET: Duration = Duration::from_mins(5);
+const RETRY_DELAY: Duration = Duration::from_millis(400);
+const RATE_LIMIT_DELAY: Duration = Duration::from_secs(2);
 
 /// Whether a client talks through the environment's proxy or straight at the host.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -281,50 +288,39 @@ pub(super) fn stream_target(
                 format!("{prompt}\n\n{instructions}")
             };
         }
-        let mut headers = auth_headers(target.protocol, &target.secret, &url);
-        for header in &target.headers {
-            headers.insert(header.name.clone(), header.value.clone());
-        }
         let prepared = adapters::prepare_stream_request(
             target.protocol,
             &target.upstream_model_id,
             &invocation,
-            headers,
+            target
+                .headers
+                .iter()
+                .map(|header| (header.name.clone(), header.value.clone()))
+                .collect(),
             target.call_id_policy,
         )?;
-        let mut request = client.post(url);
-        let mut redacted_headers = serde_json::Map::new();
-        for (name, value) in &prepared.headers {
-            request = request.header(name, value);
-            if !is_sensitive_header(name) {
-                redacted_headers.insert(name.clone(), Value::String(value.clone()));
-            }
-        }
-        if let Some(recorder) = &recorder {
-            let body_json: Value = serde_json::from_str(&prepared.body_text)
-                .unwrap_or_else(|_| Value::String(prepared.body_text.clone()));
-            recorder.request(Value::Object(redacted_headers), &body_json).await;
-        }
-        let builder = request.body(prepared.body_text);
+        let attempt = Attempt {
+            client,
+            url,
+            target,
+            body: prepared.body_text,
+            headers: prepared.headers,
+            tool_names: prepared.tool_names,
+        };
         yield ModelEvent::Start {
             model_call_id: invocation.call_id.clone(),
         };
         let (sender, mut receiver) = mpsc::channel::<Result<ModelEvent>>(STREAM_EVENT_BUFFER);
-        let task_recorder = recorder.clone();
         let task_cancel = cancellation.clone();
+        let task_recorder = recorder.clone();
         let handle = tokio::spawn(async move {
-            let result = adapters::execute_stream(
-                target.protocol,
-                prepared.tool_names,
-                builder,
-                &task_cancel,
-                task_recorder.as_ref(),
-                |event| {
+            let outcome = {
+                let mut emit = |event: ModelEvent| {
                     let _ = sender.try_send(Ok(event));
-                },
-            )
-            .await;
-            if let Err(error) = result {
+                };
+                attempt.run(&task_cancel, task_recorder.as_ref(), &mut emit).await
+            };
+            if let Err(error) = outcome {
                 let _ = sender.send(Err(error)).await;
             }
         });
@@ -333,6 +329,160 @@ pub(super) fn stream_target(
         }
         let _ = handle.await;
     })
+}
+
+/// One inference request together with what its attempts share: the endpoint,
+/// the body, and the keys a resend may rotate through.
+struct Attempt {
+    client: reqwest::Client,
+    url: Url,
+    target: ResolvedCallTarget,
+    body: String,
+    headers: HashMap<String, String>,
+    tool_names: adapters::ToolNames,
+}
+
+impl Attempt {
+    /// Sends the request, resending it while the failures say nothing about
+    /// the request itself and the client has not seen output yet.
+    async fn run(
+        &self,
+        cancellation: &CancellationToken,
+        recorder: Option<&CallRecorder>,
+        emit: &mut (dyn FnMut(ModelEvent) + Send),
+    ) -> Result<()> {
+        let started = tokio::time::Instant::now();
+        let mut body = self.body.clone();
+        let mut attempt = 0;
+        let mut gate = adapters::EmitGate::new(emit);
+        loop {
+            let builder = self.request(attempt, &body, recorder).await;
+            let failure = match adapters::execute_stream(
+                self.target.protocol,
+                self.tool_names.clone(),
+                builder,
+                cancellation,
+                recorder,
+                adapters::StreamLimits::default(),
+                &mut gate,
+            )
+            .await
+            {
+                Ok(()) => {
+                    gate.finish();
+                    return Ok(());
+                }
+                Err(failure) => failure,
+            };
+            // A gateway that rejects `stream_options` says so once; the same
+            // body without it is what it wanted.
+            if let Some(stripped) = without_stream_usage(&failure.error, &body) {
+                body = stripped;
+                continue;
+            }
+            // Once the client has seen output, a second copy would read as the
+            // model repeating itself; the failure has to surface instead.
+            if gate.committed()
+                || !may_retry(
+                    &failure,
+                    attempt,
+                    started.elapsed(),
+                    self.target.secrets.len(),
+                )
+            {
+                return Err(failure.error);
+            }
+            gate.discard();
+            tokio::time::sleep(retry_delay(&failure.error, attempt)).await;
+            attempt += 1;
+        }
+    }
+
+    async fn request(
+        &self,
+        attempt: usize,
+        body: &str,
+        recorder: Option<&CallRecorder>,
+    ) -> reqwest::RequestBuilder {
+        let mut headers = auth_headers(
+            self.target.protocol,
+            self.target.secret_for(attempt),
+            &self.url,
+        );
+        for (name, value) in &self.headers {
+            headers.insert(name.clone(), value.clone());
+        }
+        let mut request = self.client.post(self.url.clone());
+        for (name, value) in &headers {
+            request = request.header(name, value);
+        }
+        if let Some(recorder) = recorder {
+            let redacted = headers
+                .iter()
+                .filter(|(name, _)| !is_sensitive_header(name))
+                .map(|(name, value)| (name.clone(), Value::String(value.clone())))
+                .collect();
+            let body_json: Value =
+                serde_json::from_str(body).unwrap_or_else(|_| Value::String(body.to_owned()));
+            recorder.request(Value::Object(redacted), &body_json).await;
+        }
+        request.body(body.to_owned())
+    }
+}
+
+/// Whether a failed attempt is worth sending again, with `keys` the number of
+/// enabled keys the provider has.
+///
+/// Only failures that say nothing about the request qualify, and an auth or
+/// quota refusal is only worth another attempt when another key exists.
+fn may_retry(
+    failure: &adapters::ExecError,
+    attempt: usize,
+    elapsed: Duration,
+    keys: usize,
+) -> bool {
+    if !failure.retryable || attempt + 1 >= MAX_ATTEMPTS || elapsed >= RETRY_BUDGET {
+        return false;
+    }
+    match &failure.error {
+        Error::HttpStatus { status, .. } => {
+            matches!(status, 408 | 409 | 425 | 429 | 500..=599)
+                || (matches!(status, 401..=403) && keys > 1)
+        }
+        _ => true,
+    }
+}
+
+/// The same body minus `stream_options`, when the provider rejected that field.
+///
+/// Compatibility layers built on a partial `OpenAI` schema answer 400 for an
+/// unknown field instead of ignoring it, and usage accounting is optional.
+fn without_stream_usage(error: &Error, body: &str) -> Option<String> {
+    let Error::HttpStatus {
+        status,
+        body: detail,
+    } = error
+    else {
+        return None;
+    };
+    if !matches!(status, 400 | 422) {
+        return None;
+    }
+    let detail = detail.to_ascii_lowercase();
+    if !detail.contains("stream_options") && !detail.contains("include_usage") {
+        return None;
+    }
+    let mut value: Value = serde_json::from_str(body).ok()?;
+    value.as_object_mut()?.remove("stream_options")?;
+    Some(value.to_string())
+}
+
+fn retry_delay(error: &Error, attempt: usize) -> Duration {
+    if matches!(error, Error::HttpStatus { status: 429, .. }) {
+        return RATE_LIMIT_DELAY;
+    }
+    let rounds = u32::try_from(attempt).unwrap_or(u32::MAX).saturating_add(1);
+    RETRY_DELAY.saturating_mul(rounds)
 }
 
 pub(super) async fn decide_target(
@@ -363,7 +513,7 @@ pub(super) async fn decide_target(
         ("accept".into(), "application/json".into()),
         ("content-type".into(), "application/json".into()),
     ]);
-    for (name, value) in auth_headers(target.protocol, &target.secret, &url) {
+    for (name, value) in auth_headers(target.protocol, target.secret_for(0), &url) {
         headers.insert(name, value);
     }
     for header in &target.headers {
@@ -1063,5 +1213,227 @@ mod tests {
             &long_id[..64],
         )
         .await;
+    }
+
+    /// Serves one canned response per accepted connection, in order, and
+    /// reports what each request looked like. `Connection: close` keeps one
+    /// response per connection so the client cannot pipeline onto a reused one.
+    async fn mock_sequence(
+        responses: Vec<String>,
+    ) -> (String, tokio::sync::mpsc::UnboundedReceiver<String>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            for response in responses {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                let mut buf = vec![0_u8; 16 * 1024];
+                let read = socket.read(&mut buf).await.unwrap_or_default();
+                let _ = tx.send(String::from_utf8_lossy(&buf[..read]).into_owned());
+                let _ = socket.write_all(response.as_bytes()).await;
+                let _ = socket.shutdown().await;
+            }
+        });
+        (format!("http://{addr}"), rx)
+    }
+
+    fn http_response(status: &str, body: &str) -> String {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Type: text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    }
+
+    fn chat_delta(text: &str) -> String {
+        format!(
+            "data: {{\"choices\":[{{\"delta\":{{\"content\":\"{text}\"}}}}]}}\n\ndata: [DONE]\n\n"
+        )
+    }
+
+    fn store_with_model(
+        origin: &str,
+        keys: &[(&str, &str)],
+        model_id: &str,
+    ) -> (tempfile::TempDir, ProviderStore, String) {
+        let dir = tempfile::tempdir().unwrap();
+        let store = ProviderStore::at(dir.path().join("providers.json")).unwrap();
+        let (pid, _) = store
+            .create_provider(
+                "relay",
+                origin,
+                ProtocolKind::OpenAiChat,
+                Some(keys[0].0),
+                Some(keys[0].1),
+            )
+            .unwrap();
+        for (label, secret) in &keys[1..] {
+            store.add_key(&pid, label, secret).unwrap();
+        }
+        store
+            .add_models(
+                &pid,
+                vec![AddModelInput {
+                    id: model_id.into(),
+                    ..AddModelInput::default()
+                }],
+            )
+            .unwrap();
+        let full_id = custom_model_id(&pid, model_id);
+        (dir, store, full_id)
+    }
+
+    #[tokio::test]
+    async fn resends_a_rejected_key_with_the_next_enabled_key() {
+        let (origin, mut requests) = mock_sequence(vec![
+            http_response(
+                "401 Unauthorized",
+                r#"{"error":{"message":"invalid api key"}}"#,
+            ),
+            http_response("200 OK", &chat_delta("hello")),
+        ])
+        .await;
+        let (_dir, store, full_id) = store_with_model(
+            &origin,
+            &[("primary", "sk-first"), ("backup", "sk-second")],
+            "deepseek-chat",
+        );
+
+        let events = store
+            .stream_model(sample_invocation(&full_id), CancellationToken::new(), None)
+            .collect::<Vec<_>>()
+            .await
+            .into_iter()
+            .collect::<Result<Vec<_>>>()
+            .unwrap();
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, ModelEvent::TextDelta(text) if text == "hello"))
+        );
+
+        let first = requests.recv().await.unwrap().to_ascii_lowercase();
+        let second = requests.recv().await.unwrap().to_ascii_lowercase();
+        assert!(first.contains("bearer sk-first"), "{first}");
+        assert!(second.contains("bearer sk-second"), "{second}");
+    }
+
+    #[tokio::test]
+    async fn surfaces_a_request_error_without_resending_it() {
+        let (origin, mut requests) = mock_sequence(vec![http_response(
+            "400 Bad Request",
+            r#"{"error":{"message":"model not found"}}"#,
+        )])
+        .await;
+        let (_dir, store, full_id) =
+            store_with_model(&origin, &[("primary", "sk-first")], "missing-model");
+
+        let events = store
+            .stream_model(sample_invocation(&full_id), CancellationToken::new(), None)
+            .collect::<Vec<_>>()
+            .await;
+        let error = events
+            .into_iter()
+            .find_map(std::result::Result::err)
+            .expect("the status surfaces");
+        // A resend would have reached a closed port and reported a transport
+        // failure instead of the status the gateway actually answered with.
+        assert_eq!(
+            error.to_string(),
+            r#"HTTP 400: {"error":{"message":"model not found"}}"#
+        );
+        assert!(requests.recv().await.is_some());
+    }
+
+    #[tokio::test]
+    async fn drops_stream_options_when_the_gateway_rejects_that_field() {
+        let (origin, mut requests) = mock_sequence(vec![
+            http_response(
+                "400 Bad Request",
+                r#"{"error":{"message":"Unrecognized request argument supplied: stream_options"}}"#,
+            ),
+            http_response("200 OK", &chat_delta("hello")),
+        ])
+        .await;
+        let (_dir, store, full_id) =
+            store_with_model(&origin, &[("primary", "sk-first")], "qwen-max");
+
+        let events = store
+            .stream_model(sample_invocation(&full_id), CancellationToken::new(), None)
+            .collect::<Vec<_>>()
+            .await
+            .into_iter()
+            .collect::<Result<Vec<_>>>()
+            .unwrap();
+        assert!(
+            events
+                .iter()
+                .any(|event| matches!(event, ModelEvent::TextDelta(text) if text == "hello"))
+        );
+
+        let _first = requests.recv().await.unwrap();
+        let second = requests.recv().await.unwrap();
+        let body = second.split_once("\r\n\r\n").unwrap().1;
+        assert!(!body.contains("stream_options"), "{body}");
+        assert!(body.contains("\"stream\":true"), "{body}");
+    }
+
+    #[test]
+    fn retries_only_failures_the_request_can_survive() {
+        let status = |code: u16| adapters::ExecError {
+            error: Error::HttpStatus {
+                status: code,
+                body: String::new(),
+            },
+            retryable: true,
+        };
+        let now = Duration::ZERO;
+        assert!(super::may_retry(&status(429), 0, now, 1));
+        assert!(super::may_retry(&status(503), 0, now, 1));
+        assert!(!super::may_retry(&status(400), 0, now, 2));
+        // A refused key only becomes a different answer with another key.
+        assert!(!super::may_retry(&status(401), 0, now, 1));
+        assert!(super::may_retry(&status(401), 0, now, 2));
+        // The last attempt and the spent budget both stop the loop.
+        assert!(!super::may_retry(
+            &status(500),
+            super::MAX_ATTEMPTS - 1,
+            now,
+            2
+        ));
+        assert!(!super::may_retry(&status(500), 0, super::RETRY_BUDGET, 2));
+        // A parse failure is the request's own fault.
+        let broken = adapters::ExecError {
+            error: Error::Protocol("bad frame".into()),
+            retryable: false,
+        };
+        assert!(!super::may_retry(&broken, 0, now, 2));
+    }
+
+    #[test]
+    fn strips_stream_options_only_when_the_gateway_named_it() {
+        let body =
+            r#"{"model":"m","messages":[],"stream":true,"stream_options":{"include_usage":true}}"#;
+        let named = Error::HttpStatus {
+            status: 400,
+            body: "Unrecognized request argument supplied: stream_options".into(),
+        };
+        let stripped = super::without_stream_usage(&named, body).unwrap();
+        assert!(!stripped.contains("stream_options"), "{stripped}");
+        assert!(stripped.contains("\"stream\":true"), "{stripped}");
+        // Already stripped: a second rejection has nothing left to remove.
+        assert!(super::without_stream_usage(&named, &stripped).is_none());
+
+        let unrelated = Error::HttpStatus {
+            status: 400,
+            body: "model not found".into(),
+        };
+        assert!(super::without_stream_usage(&unrelated, body).is_none());
+        let refused = Error::HttpStatus {
+            status: 403,
+            body: "stream_options is not allowed".into(),
+        };
+        assert!(super::without_stream_usage(&refused, body).is_none());
     }
 }

@@ -28,9 +28,125 @@ use crate::{
 
 const MAX_ERROR_BODY_BYTES: usize = 64 * 1024;
 const MAX_STREAM_BYTES: usize = 256 * 1024 * 1024;
-const REQUEST_TIMEOUT: Duration = Duration::from_hours(1);
-const STREAM_IDLE_TIMEOUT: Duration = Duration::from_mins(30);
+/// How long the upstream may take to return response headers. A streaming
+/// request answers long before this; the bound exists so a socket that accepts
+/// the connection and then says nothing cannot hold a turn for an hour.
+const UPSTREAM_HEADERS_TIMEOUT: Duration = Duration::from_secs(120);
+/// How long a stream may stay silent before its first byte. This is the wait
+/// users read as "the model is not answering", so it is the bound that decides
+/// that an attempt failed and a different key gets the turn.
+const STREAM_FIRST_CHUNK_TIMEOUT: Duration = Duration::from_secs(180);
+/// How long a stream may stay silent between two chunks.
+const STREAM_IDLE_TIMEOUT: Duration = Duration::from_mins(5);
 const ERROR_BODY_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The silence and header bounds one streaming attempt runs under.
+///
+/// Separate from the constants so a test can prove a stalled upstream is cut
+/// off without waiting minutes for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct StreamLimits {
+    pub(crate) headers: Duration,
+    pub(crate) first_chunk: Duration,
+    pub(crate) idle: Duration,
+}
+
+impl Default for StreamLimits {
+    fn default() -> Self {
+        Self {
+            headers: UPSTREAM_HEADERS_TIMEOUT,
+            first_chunk: STREAM_FIRST_CHUNK_TIMEOUT,
+            idle: STREAM_IDLE_TIMEOUT,
+        }
+    }
+}
+
+/// A failed attempt, with whether resending the same body could help.
+///
+/// Transport failures, non-2xx statuses, and silence say nothing about the
+/// request itself, so the caller may try another key. Protocol and config
+/// failures are the request's own fault and must surface as they are.
+pub(crate) struct ExecError {
+    pub(crate) error: Error,
+    pub(crate) retryable: bool,
+}
+
+impl ExecError {
+    /// A failure the same body may survive a second time.
+    fn retryable(error: Error) -> Self {
+        Self {
+            error,
+            retryable: true,
+        }
+    }
+}
+
+impl From<Error> for ExecError {
+    fn from(error: Error) -> Self {
+        Self {
+            error,
+            retryable: false,
+        }
+    }
+}
+
+/// Buffers an attempt's events until the first one Cursor would relay.
+///
+/// A retry is only honest while the client has seen nothing, so metadata
+/// (`Usage`, replay state) waits in `pending` until a content event proves the
+/// attempt is real; a failed attempt then drops it with [`Self::discard`].
+pub(crate) struct EmitGate<'a> {
+    emit: &'a mut (dyn FnMut(ModelEvent) + Send),
+    pending: Vec<ModelEvent>,
+    committed: bool,
+}
+
+impl<'a> EmitGate<'a> {
+    pub(crate) fn new(emit: &'a mut (dyn FnMut(ModelEvent) + Send)) -> Self {
+        Self {
+            emit,
+            pending: Vec::new(),
+            committed: false,
+        }
+    }
+
+    fn push(&mut self, event: ModelEvent) {
+        if self.committed {
+            (self.emit)(event);
+            return;
+        }
+        if !crate::provider::is_valid_response_event(&event) {
+            self.pending.push(event);
+            return;
+        }
+        self.committed = true;
+        for pending in self.pending.drain(..) {
+            (self.emit)(pending);
+        }
+        (self.emit)(event);
+    }
+
+    /// Whether the client has already seen output from this attempt.
+    pub(crate) const fn committed(&self) -> bool {
+        self.committed
+    }
+
+    /// Relays what a successful attempt buffered. A provider that answers
+    /// without content (immediate stop, usage only) still owes the caller its
+    /// terminal event.
+    pub(crate) fn finish(&mut self) {
+        self.committed = true;
+        for pending in self.pending.drain(..) {
+            (self.emit)(pending);
+        }
+    }
+
+    /// Drops everything a failed attempt buffered so a retry starts clean.
+    pub(crate) fn discard(&mut self) {
+        self.pending.clear();
+        self.committed = false;
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, PropEnum)]
 pub enum ProtocolKind {
@@ -165,9 +281,10 @@ pub(crate) async fn execute_stream(
     builder: reqwest::RequestBuilder,
     cancellation: &CancellationToken,
     recorder: Option<&CallRecorder>,
-    mut emit: impl FnMut(ModelEvent),
-) -> Result<()> {
-    let mut response = send_cancellable(builder, cancellation).await?;
+    limits: StreamLimits,
+    gate: &mut EmitGate<'_>,
+) -> Result<(), ExecError> {
+    let mut response = send_cancellable(builder, cancellation, limits.headers).await?;
     let status = response.status().as_u16();
     if let Some(recorder) = recorder {
         recorder.response_headers(status).await;
@@ -175,7 +292,7 @@ pub(crate) async fn execute_stream(
     if !(200..300).contains(&status) {
         let body =
             read_error_body(&mut response, cancellation, recorder, ERROR_BODY_TIMEOUT).await?;
-        return Err(Error::HttpStatus { status, body });
+        return Err(ExecError::retryable(Error::HttpStatus { status, body }));
     }
     let mut parser: Box<dyn ProtocolParser> = match protocol {
         ProtocolKind::OpenAiChat => Box::new(chat::Parser::new(tool_names)),
@@ -185,10 +302,20 @@ pub(crate) async fn execute_stream(
         ProtocolKind::SystemOne => {
             return Err(Error::Config(
                 "System One decision models cannot be used for streaming chat".into(),
-            ));
+            )
+            .into());
         }
     };
-    read_sse(response, cancellation, recorder, parser.as_mut(), &mut emit).await?;
+    let mut emit = |event: ModelEvent| gate.push(event);
+    read_sse(
+        response,
+        cancellation,
+        recorder,
+        parser.as_mut(),
+        limits,
+        &mut emit,
+    )
+    .await?;
     parser.finish(&mut emit)?;
     Ok(())
 }
@@ -206,16 +333,19 @@ trait ProtocolParser: Send {
 async fn send_cancellable(
     request: reqwest::RequestBuilder,
     cancellation: &CancellationToken,
-) -> Result<reqwest::Response> {
+    headers_timeout: Duration,
+) -> Result<reqwest::Response, ExecError> {
     tokio::select! {
-        () = cancellation.cancelled() => Err(Error::Cancelled),
-        () = tokio::time::sleep(REQUEST_TIMEOUT) => Err(Error::Provider(format!(
-            "provider network request timed out after {} seconds",
-            REQUEST_TIMEOUT.as_secs()
+        () = cancellation.cancelled() => Err(Error::Cancelled.into()),
+        () = tokio::time::sleep(headers_timeout) => Err(ExecError::retryable(Error::Provider(
+            format!(
+                "provider returned no response headers within {} seconds",
+                headers_timeout.as_secs()
+            )
         ))),
         response = request.send() => {
             response.map_err(|error| {
-                Error::Provider(format!("provider network request failed: {error}"))
+                ExecError::retryable(Error::Provider(format!("provider network request failed: {error}")))
             })
         }
     }
@@ -253,32 +383,51 @@ async fn read_sse(
     cancellation: &CancellationToken,
     recorder: Option<&crate::calls::CallRecorder>,
     parser: &mut dyn ProtocolParser,
+    limits: StreamLimits,
     mut emit: impl FnMut(ModelEvent),
-) -> Result<()> {
+) -> Result<(), ExecError> {
     let mut body = response.bytes_stream();
     let mut buffered = Vec::<u8>::new();
     let mut frame = SseFrame::default();
     let mut total = 0_usize;
+    let mut opened = false;
     loop {
+        // Before the first byte the bound is the first-token latency users
+        // wait through; afterwards it is only a dead connection.
+        let silence = if opened {
+            limits.idle
+        } else {
+            limits.first_chunk
+        };
         let chunk = tokio::select! {
-            () = cancellation.cancelled() => return Err(Error::Cancelled),
-            () = tokio::time::sleep(STREAM_IDLE_TIMEOUT) => {
-                return Err(Error::Provider(format!(
-                    "provider network stream idle timeout: no events received for {} seconds",
-                    STREAM_IDLE_TIMEOUT.as_secs()
-                )));
+            () = cancellation.cancelled() => return Err(Error::Cancelled.into()),
+            () = tokio::time::sleep(silence) => {
+                return Err(ExecError::retryable(if opened {
+                    Error::Provider(format!(
+                        "provider network stream idle timeout: no events received for {} seconds",
+                        silence.as_secs()
+                    ))
+                } else {
+                    Error::Provider(format!(
+                        "provider sent no data within {} seconds",
+                        silence.as_secs()
+                    ))
+                }));
             }
             chunk = body.next() => chunk,
         };
         let Some(chunk) = chunk else { break };
+        opened = true;
         let chunk = chunk.map_err(|error| {
-            Error::Provider(format!("cannot read provider network stream: {error}"))
+            ExecError::retryable(Error::Provider(format!(
+                "cannot read provider network stream: {error}"
+            )))
         })?;
         total = total.saturating_add(chunk.len());
         if total > MAX_STREAM_BYTES {
-            return Err(Error::Provider(
-                "provider network stream is larger than allowed".into(),
-            ));
+            return Err(
+                Error::Provider("provider network stream is larger than allowed".into()).into(),
+            );
         }
         if let Some(recorder) = recorder {
             recorder.response_chunk(&chunk).await;
@@ -1217,6 +1366,88 @@ mod tests {
             .send()
             .await
             .unwrap()
+    }
+
+    #[test]
+    fn buffers_the_terminal_event_until_the_attempt_succeeds() {
+        use crate::provider::FinishReason;
+        use std::sync::Mutex;
+
+        let seen = Mutex::new(Vec::new());
+        let mut emit = |event| seen.lock().unwrap().push(event);
+        let mut gate = super::EmitGate::new(&mut emit);
+        // A stream that answers without content still owes its terminal event,
+        // but not before the attempt is known to have succeeded.
+        gate.push(ModelEvent::Done(FinishReason::Stop));
+        assert!(!gate.committed());
+        assert!(seen.lock().unwrap().is_empty());
+        gate.finish();
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn discards_what_a_failed_attempt_buffered() {
+        use crate::provider::FinishReason;
+        use std::sync::Mutex;
+
+        let seen = Mutex::new(Vec::new());
+        let mut emit = |event| seen.lock().unwrap().push(event);
+        let mut gate = super::EmitGate::new(&mut emit);
+        gate.push(ModelEvent::Done(FinishReason::Stop));
+        gate.discard();
+        assert!(!gate.committed());
+        assert!(seen.lock().unwrap().is_empty());
+        gate.push(ModelEvent::TextDelta("hello".into()));
+        assert!(gate.committed());
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_stream_that_sends_nothing_is_cut_off_at_the_first_chunk_bound() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0_u8; 4096];
+            let _ = socket.read(&mut request).await.unwrap();
+            socket
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n")
+                .await
+                .unwrap();
+            tokio::time::sleep(Duration::from_secs(30)).await;
+        });
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let limits = super::StreamLimits {
+            headers: Duration::from_secs(5),
+            first_chunk: Duration::from_secs(1),
+            idle: Duration::from_secs(5),
+        };
+        let mut events = Vec::new();
+        let mut emit = |event| events.push(event);
+        let mut gate = super::EmitGate::new(&mut emit);
+        let started = tokio::time::Instant::now();
+        let failure = super::execute_stream(
+            super::ProtocolKind::OpenAiChat,
+            ToolNames::default(),
+            client.post(&origin),
+            &CancellationToken::new(),
+            None,
+            limits,
+            &mut gate,
+        )
+        .await
+        .unwrap_err();
+        assert!(failure.retryable);
+        assert_eq!(
+            failure.error.to_string(),
+            "provider sent no data within 1 seconds"
+        );
+        assert!(started.elapsed() < Duration::from_secs(5));
     }
 
     #[tokio::test]

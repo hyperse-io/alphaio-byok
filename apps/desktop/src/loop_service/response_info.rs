@@ -797,6 +797,11 @@ fn usage_responses(
             ),
             max_tokens: saturating::i32_from_u64(context_window_tokens.unwrap_or_default()),
             reasoning_tokens: usage.reasoning_tokens.map(saturating::i32_from_u64),
+            // What the prompt occupied in the window, cache hits included. The
+            // client uses it as the "used" numerator of the compaction
+            // threshold; `input_tokens` alone under-reports a cached turn and
+            // would compact later than the provider does.
+            context_input_tokens: usage.context_input_tokens.map(saturating::i32_from_u64),
         })),
     ]
 }
@@ -844,6 +849,40 @@ fn tool_call(call_id: String, name: String, arguments: &str) -> pb::InferenceToo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extended_usage_reports_the_prompt_that_occupied_the_window() {
+        use crate::model::Usage;
+
+        // A cached turn bills fewer input tokens than it occupies, so the
+        // compaction numerator has to come from the provider's own count.
+        let usage = Usage::new(Some(12_000), Some(500), None)
+            .with_cache_read(Some(4_000))
+            .with_context_input(Some(16_000));
+        let extended = usage_responses(usage, Some(200_000))
+            .into_iter()
+            .find_map(|frame| match frame.response {
+                Some(pb::inference_stream_response::Response::ExtendedUsage(usage)) => Some(usage),
+                _ => None,
+            })
+            .expect("extended usage frame");
+        assert_eq!(extended.input_tokens, 12_000);
+        assert_eq!(extended.context_input_tokens, Some(16_000));
+        assert_eq!(extended.cache_read_tokens, 4_000);
+        assert_eq!(extended.max_tokens, 200_000);
+
+        // A provider that does not distinguish the two leaves the field absent
+        // so the client falls back to `input_tokens`.
+        let plain = Usage::default();
+        let extended = usage_responses(plain, None)
+            .into_iter()
+            .find_map(|frame| match frame.response {
+                Some(pb::inference_stream_response::Response::ExtendedUsage(usage)) => Some(usage),
+                _ => None,
+            })
+            .expect("extended usage frame");
+        assert_eq!(extended.context_input_tokens, None);
+    }
 
     #[test]
     fn sync_subagent_mode_strips_run_in_background_from_task_calls() {

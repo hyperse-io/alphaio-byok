@@ -20,7 +20,7 @@
 
 ```text
 protocols/cursor/run_inference.proto
-├── InferenceExtendedUsageInfo            :194-201   ← context_input_tokens (field 7) 待补
+├── InferenceExtendedUsageInfo            :194-201   ← context_input_tokens (field 7) 已补
 └── RunInferencePromptModelMetadata       :682-743   ← enable_line_numbers / use_sparse_read_line_numbers / loop_nudge 已写
 
 apps/desktop/src/loop_service/
@@ -43,14 +43,14 @@ apps/desktop/src/provider.rs               ModelEvent（thinking / signature / u
 
 ## A. 建议对齐
 
-> 状态：`feature_flags` 与 A1/A2/A3（`run_ready` 侧）已落地，A4（proto + 输出编码）仍待补，A5 已落地（thinking 块级「已摘要」+ canonical `response_info`），A6 已落地（`feature_flags` 25 键兜底基线），A7 已落地（细分代际位按稳定模型名派生），`self_summary_flavor` / `self_summary_include_transcript` 已落地。`userMessageTimestamps` / `useMinimalHarness` 仍不进对齐。`disableBackgroundTaskFollowUp` 必须显式 `false`（见 A6）。`reasoning_effort` / `estimated_cache_ttl_ms` 仍留空（见 A7 / §D / §C）。
+> 状态：`feature_flags` 与 A1/A2/A3（`run_ready` 侧）已落地，A4（proto + 输出编码）已落地，A5 已落地（thinking 块级「已摘要」+ canonical `response_info`），A6 已落地（`feature_flags` 25 键兜底基线），A7 已落地（细分代际位按稳定模型名派生），`self_summary_flavor` / `self_summary_include_transcript` 已落地。`userMessageTimestamps` / `useMinimalHarness` 仍不进对齐。`disableBackgroundTaskFollowUp` 必须显式 `false`（见 A6）。`reasoning_effort` / `estimated_cache_ttl_ms` 仍留空（见 A7 / §D / §C）。
 
 | # | 字段 | upstream | 本地 | 客户端行为 | 改动面 |
 |---|---|---|---|---|---|
 | A1 | `summarization.background` 的 4 个字段 | 全 6 字段 | 已补：绝对阈值 10_000 + 2 个 percent + 2 个布尔 | 压缩起跑/并入阈值 | `summarization_config()` + `summarizationGrowthGuard` flag |
 | A2 | `enable_line_numbers` (41) / `use_sparse_read_line_numbers` (42) | true / true | 已补 `true / true` | Read 与附件内容的行号渲染 | `prompt_model_metadata()` + 非空 feature_flags |
 | A3 | `loop_nudge` (37) | `2 / 10 / true` | 已补 `2 / 10 / true` | 重复消息提醒 middleware | `prompt_model_metadata()` |
-| A4 | `extended_usage.context_input_tokens` (7) | 客户端消费 | proto 未声明、未发 | 压缩阈值的「已用」分母 | proto + `response_info::usage_responses()` |
+| A4 | `extended_usage.context_input_tokens` (7) | 客户端消费 | 已补：proto 声明 field 7 + `usage_responses` 透传 | 压缩阈值的「已用」分母 | proto + `response_info::usage_responses()` |
 | A5 | `response_info` + thinking 的 `is_already_summarized` / `signature` / `model_name` | 有 | 已补：块级 `summarized` + canonical 消息（`response_info.rs`） | 规范化消息与 reasoning 回放 | `response_info.rs` (`ResponseEncoder`) |
 | A6 | `feature_flags` 补回客户端兜底基线 | 178 键 | 已补 25 键（`J` 15 键 + 形态中性 + 5 个安全 flag + `final`） | 非空 map 不再合并兜底表；缺键则 Await/Task/重试消失 | `prompt_feature_flags()` |
 | A7 | 细分代际位（`is_opus5`/`is_opus55`/`is_sonnet45`/`is_opus45/46/48`/`is_gemini3`/`is_gpt51/52/56`） | 随模型 | 已按稳定模型名派生 | 客户端纯拷贝、不从名字反推；缺位则专属 prompt 段不出现 | `model_vendor::identity()` |
@@ -150,18 +150,23 @@ Read 工具 schema 里的 `include_line_numbers` 参数来自 `props.enableReadF
 ### A4 `extended_usage.context_input_tokens`
 
 ```text
-本地 Usage（model/inference.rs:123-137）已经有 context_input_tokens：
-  适配器按 provider 区分：Anthropic input + cache_read（anthropic.rs:293-305）、
-  Responses / Chat 的 input_tokens 直通
-
-usage_responses（inference/mod.rs:1180-1214）只用它算 prompt_tokens，
+落地前
+  本地 Usage（model/inference.rs）已经有 context_input_tokens：
+    适配器按 provider 区分：Anthropic input + cache_read、
+    Responses / Chat 的 input_tokens 直通
+  usage_responses 只用它算 prompt_tokens，
   extended_usage 帧里没有这个位 —— 因为仓库 proto 没声明
+
+现已补（2026-12-15）
+  protocols/cursor/run_inference.proto  InferenceExtendedUsageInfo.context_input_tokens = 7
+  loop_service/response_info.rs          usage_responses() 写 extended_usage.context_input_tokens
+                                         有值才发；None 保持缺省，客户端回退 inputTokens
 ```
 
 客户端压缩阈值用 `extendedUsage.contextInputTokens ?? inputTokens` 作「已用」，`maxTokens` 作分母（`121.js` `resolveExtendedUsage`）。有缓存命中时 `input_tokens` 会低估上下文占用，压缩比上游晚触发。这是**proto 落后 + 编码器丢字段**两件事：
 
-1. `protocols/cursor/run_inference.proto:194-201` 补 `optional int32 context_input_tokens = 7;`（`aiserver_v1.proto:25955-25963` 已有，可作为对照）；
-2. `usage_responses` 写入 `usage.context_input_tokens`。
+1. `protocols/cursor/run_inference.proto:194-201` 已补 `optional int32 context_input_tokens = 7;`（与 `aiserver_v1.proto:28063-28071` 一致，字段号与类型照抄）；prost 产物在 `src/protocol/.generated/`，由 `build.rs` 重新生成，不手改。
+2. `usage_responses` 已写入 `usage.context_input_tokens`（`Option` 直接映射，缺值时不发字段）。`persists_extended_model_fields_into_catalog_and_calls` 与调用记录无关，锁定这条的是 `extended_usage_reports_the_prompt_that_occupied_the_window`。
 
 ### A5 `response_info` 与 thinking 语义
 
@@ -232,7 +237,7 @@ upstream true；本仓库已对齐为 `true`（`run_ready_defaults`）。本仓�
 ```text
 ① summarization_config()          run_ready.rs      仅 4 个布尔/阈值字段 + 1 个测试    ✓ 已落地
 ② feature flag + prompt_model_metadata()            ✓ 已落地（A2/A3/A6）
-③ proto field 7 + usage_responses                   待补（A4）
+③ proto field 7 + usage_responses                   ✓ 已落地（A4）
 ④ 输出编码：thinking 块级 summarized + response_info ✓ 已落地（A5）
 ⑤ 细分代际位 model_vendor::identity()               ✓ 已落地（A7）
 ```
@@ -264,7 +269,7 @@ cargo test -p nsh-app-alphaio-byok --lib canonical
 # 以及 invocation 末尾的 response_info 帧
 ```
 
-现有断言可用于锁定不回退：`summarization_uses_the_resolved_model_identity`、`prompt_model_metadata_never_claims_a_composer_family`、`prompt_feature_flags_are_the_advertised_set` / `prompt_model_metadata_advertises_the_run_ready_flags`（锁定 25 键兜底基线）、`generation_bits_follow_the_stable_model_name` / `prompt_model_metadata_advertises_generation_bits`（锁定 A7 代际位：Opus 5.5 两位同开、邻代不串、`reasoning_effort` 留空）、`agent_mode_configs_match_the_official_handshake`、`run_ready_never_advertises_compression_delta_or_refill`、`self_summary_flavors_follow_the_client_compaction_handlers` 与 `run_ready_advertises_allowlisted_self_summary_flavor_and_transcript`。A5 的锁定项：`thinking_frames_carry_the_blocks_summarized_flag`、`raw_reasoning_is_not_marked_as_summarized`、`the_canonical_message_keeps_the_signed_reasoning_part`、`an_empty_invocation_sends_no_canonical_message`、`canonical_tool_calls_keep_object_and_raw_arguments`。
+现有断言可用于锁定不回退：`summarization_uses_the_resolved_model_identity`、`prompt_model_metadata_never_claims_a_composer_family`、`prompt_feature_flags_are_the_advertised_set` / `prompt_model_metadata_advertises_the_run_ready_flags`（锁定 25 键兜底基线）、`generation_bits_follow_the_stable_model_name` / `prompt_model_metadata_advertises_generation_bits`（锁定 A7 代际位：Opus 5.5 两位同开、邻代不串、`reasoning_effort` 留空）、`agent_mode_configs_match_the_official_handshake`、`extended_usage_reports_the_prompt_that_occupied_the_window`（锁定 A4：缓存命中时 `context_input_tokens` 大于 `input_tokens`，缺值时不发）、`run_ready_never_advertises_compression_delta_or_refill`、`self_summary_flavors_follow_the_client_compaction_handlers` 与 `run_ready_advertises_allowlisted_self_summary_flavor_and_transcript`。A5 的锁定项：`thinking_frames_carry_the_blocks_summarized_flag`、`raw_reasoning_is_not_marked_as_summarized`、`the_canonical_message_keeps_the_signed_reasoning_part`、`an_empty_invocation_sends_no_canonical_message`、`canonical_tool_calls_keep_object_and_raw_arguments`。
 
 ## 未确认
 

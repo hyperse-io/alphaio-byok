@@ -630,7 +630,21 @@ pub(super) struct ResolvedCallTarget {
     pub context_window: Option<u64>,
     pub system_prompt: Option<String>,
     pub headers: Vec<ModelHeader>,
-    pub secret: String,
+    /// The enabled keys in the order attempts should try them: the
+    /// round-robin pick first, then the rest. Never empty.
+    pub secrets: Vec<String>,
+}
+
+impl ResolvedCallTarget {
+    /// The key one attempt uses. Attempts past the key count reuse the last
+    /// order, so a single-key provider keeps retrying its one key.
+    pub(super) fn secret_for(&self, attempt: usize) -> &str {
+        match self.secrets.len() {
+            0 => "",
+            1 => &self.secrets[0],
+            count => &self.secrets[attempt % count],
+        }
+    }
 }
 
 impl fmt::Debug for ResolvedCallTarget {
@@ -647,7 +661,7 @@ impl fmt::Debug for ResolvedCallTarget {
                 &self.system_prompt.as_ref().map(|_| "[set]"),
             )
             .field("header_count", &self.headers.len())
-            .field("secret", &"[REDACTED]")
+            .field("secret_count", &self.secrets.len())
             .finish()
     }
 }
@@ -820,7 +834,6 @@ impl Store {
                 model.id
             )));
         }
-        let key = self.pick_enabled_key(provider)?;
         Ok(ResolvedCallTarget {
             base_url: provider.base_url.clone(),
             protocol: model.protocol.unwrap_or(provider.protocol),
@@ -830,7 +843,7 @@ impl Store {
             context_window: model.context_window,
             system_prompt: model.system_prompt.clone(),
             headers: model.headers.clone(),
-            secret: key.secret.clone(),
+            secrets: self.rotated_secrets(provider)?,
         })
     }
 
@@ -925,10 +938,7 @@ impl Store {
         })
     }
 
-    fn pick_enabled_key<'a>(
-        &self,
-        provider: &'a CustomProviderRecord,
-    ) -> Result<&'a ProviderKeyRecord> {
+    fn enabled_keys(provider: &CustomProviderRecord) -> Result<Vec<&ProviderKeyRecord>> {
         let enabled: Vec<&ProviderKeyRecord> =
             provider.keys.iter().filter(|key| key.enabled).collect();
         if enabled.is_empty() {
@@ -937,11 +947,33 @@ impl Store {
                 provider.name
             )));
         }
+        Ok(enabled)
+    }
+
+    fn pick_enabled_key<'a>(
+        &self,
+        provider: &'a CustomProviderRecord,
+    ) -> Result<&'a ProviderKeyRecord> {
+        let enabled = Self::enabled_keys(provider)?;
+        Ok(enabled[self.advance_cursor(provider, enabled.len())])
+    }
+
+    /// Every enabled key, starting at the round-robin cursor, so a retried
+    /// inference lands on a key the failed attempt did not use.
+    fn rotated_secrets(&self, provider: &CustomProviderRecord) -> Result<Vec<String>> {
+        let enabled = Self::enabled_keys(provider)?;
+        let start = self.advance_cursor(provider, enabled.len());
+        Ok((0..enabled.len())
+            .map(|offset| enabled[(start + offset) % enabled.len()].secret.clone())
+            .collect())
+    }
+
+    fn advance_cursor(&self, provider: &CustomProviderRecord, len: usize) -> usize {
         let mut counters = self.round_robin.lock();
         let cursor = counters.entry(provider.id.clone()).or_insert(0);
-        let index = *cursor % enabled.len();
+        let index = *cursor % len;
         *cursor = cursor.wrapping_add(1);
-        Ok(enabled[index])
+        index
     }
 
     pub(super) fn create_provider(

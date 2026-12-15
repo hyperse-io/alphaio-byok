@@ -252,7 +252,7 @@ Cursor 的模型选择器已经按 vendor（`CatalogModel::provider_type`，即�
    - `#[class] Providers` 返回的 `ProviderKeyView` 仅含 `maskedSecret`（不超过 8 个字符返回 `••••`，否则为前 4 + `…` + 后 4 个字符）；TSX 列表开启「账号打码」时进一步统一显示 `••••••`。
    - `stream_model` 通过 `CallRecorder` 与 `is_sensitive_header` 过滤 `authorization` / `x-api-key` / `x-goog-api-key` 等敏感请求头。
 3. **仅「三者同时启用」才暴露给 Cursor**：只有当供应商本身 `enabled`、至少存在一个 `enabled` 密钥且模型本身 `enabled` 时，模型才进入 `CatalogModel` 目录与 Cursor 模型选择器，模型 ID 规范为 `custom:<provider_id>/<upstream_model_id>`。
-4. **多密钥轮询**：每个供应商维护独立的原子/锁内轮询游标，在当前所有 `enabled` 的密钥之间循环选取；没有可用密钥时拒绝进入选择器并在推理前显式报错。
+4. **多密钥轮询**：每个供应商维护独立的原子/锁内轮询游标，在当前所有 `enabled` 的密钥之间循环选取；没有可用密钥时拒绝进入选择器并在推理前显式报错。推理失败时按同一游标顺序继续取下一个 key 重发（见「推理失败的重发与静默超时」）。
 5. **URL 与 `/models` 推导规则**：
    - 推理端点（`resolve_endpoint`）：若 `base_url` 已以协议后缀（`/chat/completions`、`/responses`、`/messages`）结尾则直接使用；若路径为空则自动补 `/v1<suffix>`，否则拼接 `<suffix>`。
    - 模型目录（`resolve_models_url`）：若已以 `/models` 结尾则直接使用；若以已知协议后缀结尾则替换为 `/models`；若路径为空则补 `/v1/models`，否则拼接 `/models`。
@@ -360,3 +360,31 @@ backend/auto_review/     # Gemini 按普通流式聊天模型纳入 Auto-Review
 与参考实现的差异：CCursor 的 `handlers/llm/gemini.ts` 使用 `@google/genai` SDK，本实现沿用仓库已有 `reqwest` + 有界 SSE 读取器，不引入第二套 HTTP / 重试生命周期；请求字段、思考档位与 `willContinue` 语义保持一致。参考实现按进程计数器合成缺失的工具 ID，本实现按流内工具下标生成确定 ID，便于重放与测试。模型目录额外读取 `inputTokenLimit` / `outputTokenLimit`，并在上游给出 `supportedGenerationMethods` 时仅保留支持 `generateContent` 的条目。
 
 数据库、Cursor 消息结构与 `providers.json` 形状均不变；新增枚举值由现有 serde / 原子写路径直接持久化。验证覆盖原生请求体、附件与工具 schema、签名跨轮回放、连续工具结果、流式文本 / 思考 / 工具 / 引用 / usage、截断与错误流、真实 mock HTTP 路径与认证头、模型目录及 UI 选择保存。
+
+## 推理失败的重发与静默超时（2026-12-15）
+
+上游 `server/src/model/inference.rs` 一次请求只发一次，失败就把状态码原样交给客户端；国内中转站最常见的几类失败（key 欠费、429 限流、502 网关抖动、连上但不吐字）因此都要用户手动重发。本仓库改为「首字之前可以重发」：
+
+| 维度 | 改前 | 现在 | 原因 |
+|---|---|---|---|
+| 失败重发 | 无 | 首字前最多 3 次尝试，总额 5 分钟预算 | 中转站的 429 / 5xx 多半是瞬时的；用户看到「重发一次」而不是错误 |
+| key 故障切换 | 只轮询，不看结果 | 每次尝试取 `ResolvedCallTarget::secret_for(attempt)`，即 `rotated_secrets()` 的下一个 key | 一把 key 欠费 / 被禁时，1/N 的请求必然失败；换 key 后同一轮就能成功 |
+| 可重发条件 | — | `ExecError.retryable`（传输失败、非 2xx、静默超时）+ 状态码白名单：408 / 409 / 425 / 429 / 5xx，401–403 只在还有别的 key 时 | 400 这类请求本身的问题重发只会重复失败 |
+| 已出字之后 | — | 不再重发，错误原样上抛 | 客户端已看到部分输出，重发会变成模型「自问自答」 |
+| 首字超时 | 无（最坏吃满 30 分钟空闲超时） | 180 秒 | 「模型没反应」必须有上界，且首字超时是可重发的 |
+| 流内空闲超时 | 30 分钟 | 5 分钟 | 半小时足够让用户以为卡死；keep-alive / 注释帧同样会重置计时 |
+| 等响应头 | 1 小时 | 120 秒 | 同一次等待的最坏情况从 30 分钟降到 5 分钟 |
+| 429 退避 | 无 | 2 秒；其他失败 400ms × 轮次 | 限流通常按秒放行 |
+| `stream_options` | 无条件发送，400 直接失败 | 400 / 422 且错误里点名 `stream_options` / `include_usage` 时去掉该字段重发一次 | 只实现部分 OpenAI schema 的网关不认识这个字段 |
+| 调用记录 | 每轮一条 request | 每次尝试都写 `calls.db`，状态取最后一次 | 诊断时能看到「第一次 401、第二次成功」 |
+
+不变量：
+
+1. **重发只发生在客户端看到输出之前。** `adapters::EmitGate` 先把 `Usage` / 回放状态这类元数据缓存起来，直到出现第一个内容事件（`provider::is_valid_response_event`）才放行；失败的尝试用 `discard()` 丢弃，成功但没有任何内容的尝试用 `finish()` 补发终帧（否则客户端等不到 `Done`）。
+2. **重发不会落在刚失败的 key 上。** `resolve_call` 返回 `secrets`：轮询游标选中的 key 排首位，其余按原顺序跟随；`attempt` 依次取用。
+3. **请求本身的问题不重发。** 解析失败（`Error::Protocol`）、配置错误、取消都不带 `retryable`，原样上抛。
+4. **静默有上界，且共享预算。** 首字 180 秒、流内空闲 5 分钟、等响应头 120 秒三者都标记为可重发；`RETRY_BUDGET` 5 分钟，超过就不再开新尝试，所以死掉的中转站最坏约 5 分钟报错，而不是半小时。
+
+已知限制：整包缓冲到结束才吐 SSE 的中转站在首字超时时会被切断（180 秒）；这类网关本来也无法配合本地 loop 的增量解析。
+
+验证：`resends_a_rejected_key_with_the_next_enabled_key`（401 → 第二个 key 成功）、`drops_stream_options_when_the_gateway_rejects_that_field`（400 点名后去掉字段重发）、`surfaces_a_request_error_without_resending_it`（400 不重发）、`a_stream_that_sends_nothing_is_cut_off_at_the_first_chunk_bound`（静默被切断且标记可重发）、`retries_only_failures_the_request_can_survive`、`strips_stream_options_only_when_the_gateway_named_it`、`buffers_the_terminal_event_until_the_attempt_succeeds`、`discards_what_a_failed_attempt_buffered`，key 顺序由 `persists_round_trips_and_rotates_enabled_keys` 锁定。

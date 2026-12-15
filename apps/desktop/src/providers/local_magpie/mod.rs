@@ -347,7 +347,7 @@ impl LocalMagpie {
             context_window: model.context_window,
             system_prompt: None,
             headers: Vec::new(),
-            secret: LOCAL_MAGPIE_TOKEN.to_owned(),
+            secrets: vec![LOCAL_MAGPIE_TOKEN.to_owned()],
         })
     }
 

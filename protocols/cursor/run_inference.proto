@@ -198,6 +198,7 @@ message InferenceExtendedUsageInfo {
   int32 cache_write_tokens = 4;
   int32 max_tokens = 5;
   optional int32 reasoning_tokens = 6;
+  optional int32 context_input_tokens = 7;
 }
 
 // Source: aiserver.v1.InferenceExtraData (var: Np1)
