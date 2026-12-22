@@ -1,8 +1,8 @@
 {
   "name": "AlphaIO BYOK",
   "id": "io.alphaio.byok",
-  "version": "0.1.1",
-  "build": 3,
+  "version": "0.1.2",
+  "build": 4,
   "updater": {
     "github": "hyperse-io/alphaio-byok",
     "publicKey": "bNKOlUTXTYGPwRa3ypIM+QUPkDPytr0JIBABnxbBge4="
