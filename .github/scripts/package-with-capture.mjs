@@ -235,7 +235,12 @@ export function packageWithCapture(root = ROOT, target = "macos") {
     console.log(
       `[package-with-capture] packaging for ${target} into ${outDir} with --features ${HOST_DEP}/${FEATURE}...`,
     );
-    run("nsh", ["package", "--target", target, "-o", outDir], appDir, env);
+    run(
+      "nsh",
+      ["package", "--target", target, ...(target === "macos" ? ["--sign", "-"] : []), "-o", outDir],
+      appDir,
+      env,
+    );
   } finally {
     rmSync(shimDir, { recursive: true, force: true });
   }

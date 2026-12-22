@@ -75,7 +75,7 @@ push / PR / workflow_dispatch
     ├── rust（非 docs；ubuntu-24.04 / macos-15 / windows-latest，45 min）
     │   ├── Rust 1.100.1；Linux 装 cmake + mold
     │   ├── Swatinem/rust-cache（仅依赖）+ actions/cache（nsh-check-v2-*）
-    │   ├── native-shell/setup-nsh@v1.0.0（精确版本 0.9.0；RUNNER_TOOL_CACHE + actions/cache）
+    │   ├── native-shell/setup-nsh@v1.0.0（精确版本 0.10.0；RUNNER_TOOL_CACHE + actions/cache）
     │   ├── cargo fmt --all -- --check（仅 Linux）
     │   ├── cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
     │   ├── deslop-please --all-features
@@ -137,7 +137,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 | `release.yml` 拓扑与复用 | 串行调用，不复用 CI 产物 | `checks` 与 `publish` 并行，分开判断是否需要检查和构建 | 调用的工作流继承调用方事件，故显式使用 `skip_package: true`。纯文档、试打包和过期产物均不能直接发布；只有完整检查和五平台产物都可复用时才跳过两者。 |
 | `ci.yml` / `package-desktop` 平台加速 | Linux 用默认 `ld` 并安装未使用的 WebKitGTK/GStreamer；Windows 默认开启 Defender | Linux 仅装 `libgtk-4-dev` + `mold`；Windows 尝试关闭 Defender 实时扫描；仅上传单平台版本归档 | 本应用未使用 `WebView` 或 `Sound`，省去约 45 秒 `apt` 安装且用 `mold` 提速链接；`package`/`publish` 只上传 `AlphaIO-BYOK-*-<platform>.*`，避免多架构在 `merge-multiple` 时互相覆盖通用名包与目录。 |
 | `ci-plan.mjs` | 分散在矩阵 `platform` 字段 | 集中定义五平台 | 试打包、正式打包、归档校验、本机探针和下载表共用同一列表，避免漂移。 |
-| macOS DMG 单独重命名上传 | 有 | 无 | `nsh package --target macos` 产出 `.app` 与 updater 归档；没有 DMG，也没有第二套命名。 |
+| macOS DMG 单独重命名上传 | 有 | 无 | `nsh package --target macos --sign -` 产出 ad hoc 签名的 `.app` 与 updater 归档；没有 DMG，也没有第二套命名。 |
 | 更新签名 | `TAURI_SIGNING_PRIVATE_KEY`（minisign） | `NSH_UPDATE_KEY`（Ed25519，`nsh keygen`） | nsh updater 的密钥模型；公钥写进 `nsh.json` 的 `updater.publicKey`。 |
 | 上传顺序 | tauri-action 一次性上传 | 先归档，再 `latest.json.sig`，最后 `latest.json` | 客户端读 `releases/latest/download/latest.json`；清单先到、归档未到会让客户端校验失败。 |
 | dependabot | github-actions + npm(apps/desktop) + cargo | github-actions + cargo | 桌面应用不使用 npm；cargo 新增 `nsh` 分组（`nsh` / `nsh-*`），因为 CLI 版本必须跟着一起动。 |
@@ -160,7 +160,7 @@ tag v<version> / workflow_dispatch(tag, force_rebuild)
 ## 与上游不同、且本仓库特有的约束
 
 - **`NSH_UPDATE_KEY` 需要用户自己配。** 本机密钥在 `~/.nsh-keys/alphaio-byok/update.{pub,secret}`；`.pub` 已写进 `apps/desktop/nsh.json`，`.secret` 通过 `gh secret set NSH_UPDATE_KEY < ~/.nsh-keys/alphaio-byok/update.secret` 配到仓库。丢失 `.secret` 只能换钥并重新发布一个应用构建（公钥写在已安装的应用里）。2026-12-15 发 0.1.1 时因找不到 `.secret` 换过一次钥（build 3）：此前的 0.1.0 安装需手动重装，之后的应用内更新才恢复。
-- **macOS 归档未公证。** `nsh package --target macos` 是 ad hoc 签名；Gatekeeper 可能要求用户确认首次启动，`SECURITY.md` 里写明。
+- **macOS 归档未公证。** `nsh package --target macos --sign -` 是 ad hoc 签名；NSH 0.10 起不加 `--sign -` 不会写出 updater 归档。Gatekeeper 可能要求用户确认首次启动，`SECURITY.md` 里写明。
 - **Linux 与 Windows 的归档在同一 workflow 里跨 runner 汇总。** 因此 `finalize` 必须在 ubuntu 上跑 `nsh`（CLI 的 update-manifest 是跨平台的），不能用发布机本地的 CLI 版本。
 
 ## 本机验证（不依赖 GitHub）
@@ -177,7 +177,7 @@ npm run preflight
 
 ```sh
 # 清单半步：用 nsh package 的产物跑 finalize 的核心
-nsh package --target macos -o "$TMPDIR/out"     # 本机会写 macos-aarch64 与 macos-x86_64 两个归档
+nsh package --target macos --sign - -o "$TMPDIR/out"     # 本机会写 macos-aarch64 与 macos-x86_64 两个归档
 # 其余平台的归档可以先用占位文件，只验证清单/校验逻辑
 .github/scripts/local-release-probe.sh ~/.nsh-keys/alphaio-byok/update.secret "$TMPDIR/out"
 ```

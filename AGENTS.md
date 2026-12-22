@@ -59,7 +59,7 @@ cd apps/desktop
 nsh check                    # Rust 与 TSX 类型检查
 nsh test                     # Rust 单测与 *.test.tsx
 nsh run                      # 验证实际界面
-nsh package --target macos   # 本机 macOS 打包
+nsh package --target macos --sign -   # 本机 macOS 打包（NSH 0.10 起需 --sign - 才写 updater 归档）
 ```
 
 - **Lint**：成员继承根 `Cargo.toml` 的 `[workspace.lints]`，配置见 `clippy.toml`。只对实际触发的 lint 用 `#[expect(..., reason = "…")]`，不用 `#[allow]`；CLI 打印也只在入口豁免。新增对外发布的库时，恢复根配置注明的库专用 lint。

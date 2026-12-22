@@ -1543,7 +1543,7 @@ test("检查到更新时弹出带 Markdown 的对话框", async () => {
         canInstall: true,
         shell: false,
       }),
-      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.9.0", packages: false }),
+      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.10.0", packages: false }),
       downloadUpdate: async () => {},
       installAndRestart: async () => {},
     },
@@ -1588,7 +1588,7 @@ test("点击重启以更新后在弹窗底部固定展示实时下载进度，�
         canInstall: true,
         shell: false,
       }),
-      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.9.0", packages: false }),
+      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.10.0", packages: false }),
       downloadUpdate: async () => {
         attempt += 1;
         if (attempt === 1) {
@@ -1632,7 +1632,7 @@ test("启动或后台发现更新时仅在侧栏与托盘亮红点不弹窗，�
         canInstall: true,
         shell: false,
       }),
-      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.9.0", packages: false }),
+      shellInfo: () => ({ version: "0.1.0", nshVersion: "0.10.0", packages: false }),
       downloadUpdate: async () => {},
       installAndRestart: async () => {},
     },

@@ -10,7 +10,7 @@ the proxy, CA, local loop, custom providers and call log; the TSX screens mirror
 nsh run                      # this machine's window
 nsh check                    # cargo check of the crate, then the TSX types
 nsh test                     # crate tests, then *.test.tsx, headless
-nsh package --target macos   # or linux, windows
+nsh package --target macos --sign -   # or linux, windows
 ```
 
 See the repository [README](../../README.md) for what the app does, and `docs/` for
@@ -19,4 +19,4 @@ upstream, and the invariants it preserves.
 
 `nsh check` regenerates `.nsh/types/alphaio-byok/native.d.ts` from `src/lib.rs`;
 that file is generated and not committed. NSH's declarations and guides come from
-the `nsh` CLI (0.9.0); the `nsh-*` dependencies in `Cargo.toml` are pinned to exactly that version.
+the `nsh` CLI (0.10.0); the `nsh-*` dependencies in `Cargo.toml` are pinned to exactly that version.

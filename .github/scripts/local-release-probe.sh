@@ -4,7 +4,7 @@
 # `nsh update-manifest`, then `check-updater-manifest.mjs` proves the manifest
 # names exactly those files with their sizes and SHA-256s.
 #
-# The archive names come from `nsh package --target macos`, `linux` or
+# The archive names come from `nsh package --target macos --sign -`, `linux` or
 # `windows` with `"updater"` in `apps/desktop/nsh.json`; a release on GitHub
 # builds them on each OS, so this script is for checking the manifest half.
 #
@@ -34,7 +34,7 @@ for platform in ${platforms//,/ }; do
   esac
   file="$dist/${slug}-${version}-${platform}.${ext}"
   if [[ ! -f "$file" ]]; then
-    echo "missing ${file}; package it with 'nsh package --target <os>' first" >&2
+    echo "missing ${file}; package it with 'nsh package --target <os>' (add --sign - on macOS) first" >&2
     exit 1
   fi
   archives+=("$file")
