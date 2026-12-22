@@ -63,6 +63,11 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 │   ├── 详细记录开关 → Calls.setDetailed → CallsSnapshot
 │   ├── 清空详情 / 全部 → 确认弹窗 → Calls.clearDetails / clearAll
 │   └── degraded → 分组内警告（读取失败时记录可能不完整）
+├── 配置备份（`BackupSettings.tsx` + `src/backend/backup/{mod,crypto}.rs` + `Backup` 原生类；详见 `CONFIG_BACKUP.md`）
+│   ├── 范围：全量可迁移配置（`providers.json`、`catalog.json`、`web-tools.json`、`image-gen.json`、`grok_cli.json`、`harness.json` 的 `preferredPort`、`desktop.json` 与 TSX `Storage` 的外观 / 语言 / 自动检查更新）；明确排除本地 CA、接管运行态、`daemon-patch/`、`cli/bin/`、调用记录、规则镜像、字体缓存与系统登录项
+│   ├── 导出：弹出配置项（默认含 API 密钥；可选关闭密钥剥离 `providers[].keys`、`models[].headers` 及工具 API Key；可选密码加密，基于 `aws-lc-rs` 的 PBKDF2-HMAC-SHA256 600,000 次迭代 + AES-256-GCM + 信封头 AAD）→ 系统保存框（`SaveDialog`）→ `0o600` 原子写入
+│   ├── 导入：系统文件框（`OpenDialog`）→ `inspectBackup` 只读解析校验（加密文件先弹密码框，`WrongPassword` 行内提示不关窗）→ 预览摘要卡（时间、版本、安全徽标、统计与模块标签）
+│   └── 恢复策略：正交选择「导入范围（全部配置 / 仅供应商与模型）」与「冲突处理（合并供应商 / 覆盖现有内容）」，导入前纯内存校验并带失败回滚保护，落盘后实时刷新所有共享 store、`watch` 广播、Local Magpie watcher 及桌面/界面偏好，无需重启
 ├── 启动与窗口
 │   ├── 开机自启
 │   │   ├── appInfo().development === true    禁用开关 + 开发模式提示
@@ -132,13 +137,14 @@ src/ui/appearance.ts     34  外观持久化（Storage 键）+ 启动返回值
 | 5 | 提交信息模型 | 同上，随模型一起换 |
 | 6 | 代理端口 | 只在端口冲突或想固定端口时用；改的是意图，下次开启接管才生效 |
 | 7 | 调用记录（详细模式 / 清理） | 排查与清理时才用，日常不看 |
-| 8 | 问问题（AskQuestion） | 偶尔调提示词行为 |
-| 9 | 子代理（Task） | 偶尔切换同步阻塞 / 异步后台 |
-| 10 | 联网工具 | 偶尔开关 |
-| 11 | 图片生成 | 偶尔开关 |
-| 12 | 更新 | 周期性触发，主要是被动查看 |
-| 13 | 调试（抓包） | 仅 `cursor-capture` 构建可见，开发排查用 |
-| 14 | 关于（平台 / 数据目录） | 只在需要找数据目录时看，固定最后 |
+| 8 | 配置备份（导出 / 导入） | 迁移设备或备份供应商与全量配置时使用，归属「网络与数据」分组 |
+| 9 | 问问题（AskQuestion） | 偶尔调提示词行为 |
+| 10 | 子代理（Task） | 偶尔切换同步阻塞 / 异步后台 |
+| 11 | 联网工具 | 偶尔开关 |
+| 12 | 图片生成 | 偶尔开关 |
+| 13 | 更新 | 周期性触发，主要是被动查看 |
+| 14 | 调试（抓包） | 仅 `cursor-capture` 构建可见，开发排查用 |
+| 15 | 关于（平台 / 数据目录） | 只在需要找数据目录时看，固定最后 |
 
 两条约束：同一主题的模型分区（3–5）保持相邻，不按频率拆散；维护类（更新 / 调试 / 关于）固定在后，功能开关不越过它们。
 

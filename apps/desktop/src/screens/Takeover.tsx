@@ -23,6 +23,9 @@ export interface CursorTakeover {
   initializeCa(): Promise<HarnessState>;
   setEnabled(enabled: boolean): Promise<HarnessState>;
   setPreferredPort(port: number | null): Promise<HarnessState>;
+  setAgentsWindowEnabled(enabled: boolean): Promise<HarnessState>;
+  runAgentsWindowCommand(): Promise<HarnessState>;
+  openAppManagementSettings(): Promise<void>;
   setGrokCliEnabled(enabled: boolean): Promise<HarnessState>;
   setGrokCliSettings(settings: GrokCliSettings): Promise<HarnessState>;
 }
@@ -34,6 +37,14 @@ export const initialHarnessState: HarnessState = {
   settingsApplied: false,
   preferredProxyPort: null,
   dataDir: "",
+  agentsWindow: {
+    state: "notFound",
+    targetPaths: [],
+    pendingAction: null,
+    manualCommand: null,
+    canRunInTerminal: false,
+    canOpenAppManagement: false,
+  },
   grokCli: {
     supported: false,
     installed: false,
@@ -73,6 +84,7 @@ export interface TakeoverController {
   dialog(): TakeoverDialogKind;
   copiedCommand(): boolean;
   copiedProxy(): boolean;
+  copiedAgentsCommand(): boolean;
   copiedCliCommand(): boolean;
   enabled(): boolean;
   degraded(): boolean;
@@ -85,6 +97,11 @@ export interface TakeoverController {
   initialize(): Promise<void>;
   requestToggle(checked: boolean): void;
   confirmDisable(): void;
+  toggleAgentsWindow(checked: boolean): void;
+  updateAgentsWindow(): void;
+  runAgentsWindowCommand(): void;
+  copyAgentsWindowCommand(): Promise<void>;
+  openAppManagementSettings(): Promise<void>;
   toggleGrokCli(checked: boolean): void;
   openDetail(): void;
   closeDialog(): void;
@@ -100,6 +117,7 @@ export function createTakeoverController(takeover: CursorTakeover): TakeoverCont
   const dialog = signal<TakeoverDialogKind>(null);
   const copiedCommand = signal(false);
   const copiedProxy = signal(false);
+  const copiedAgentsCommand = signal(false);
   const copiedCliCommand = signal(false);
 
   const current = () => state() ?? initialHarnessState;
@@ -127,6 +145,7 @@ export function createTakeoverController(takeover: CursorTakeover): TakeoverCont
     error.set("");
     copiedCommand.set(false);
     copiedProxy.set(false);
+    copiedAgentsCommand.set(false);
     copiedCliCommand.set(false);
   };
 
@@ -170,6 +189,39 @@ export function createTakeoverController(takeover: CursorTakeover): TakeoverCont
   const confirmDisable = () => {
     dialog.set(null);
     void perform(() => takeover.setEnabled(false));
+  };
+
+  const toggleAgentsWindow = (checked: boolean) => {
+    void perform(() => takeover.setAgentsWindowEnabled(checked));
+  };
+
+  const updateAgentsWindow = () => {
+    void perform(() => takeover.setAgentsWindowEnabled(true));
+  };
+
+  const runAgentsWindowCommand = () => {
+    void perform(() => takeover.runAgentsWindowCommand());
+  };
+
+  const copyAgentsWindowCommand = async () => {
+    const command = current().agentsWindow.manualCommand;
+    if (!command) return;
+    try {
+      await copyText(command);
+      copiedAgentsCommand.set(true);
+      error.set("");
+    } catch (cause) {
+      error.set(t("takeover.error.copy", { message: errorText(cause) }));
+    }
+  };
+
+  const openAppManagementSettings = async () => {
+    try {
+      error.set("");
+      await takeover.openAppManagementSettings();
+    } catch (cause) {
+      error.set(errorText(cause));
+    }
   };
 
   const toggleGrokCli = (checked: boolean) => {
@@ -230,6 +282,7 @@ export function createTakeoverController(takeover: CursorTakeover): TakeoverCont
     dialog: () => dialog(),
     copiedCommand: () => copiedCommand(),
     copiedProxy: () => copiedProxy(),
+    copiedAgentsCommand: () => copiedAgentsCommand(),
     copiedCliCommand: () => copiedCliCommand(),
     enabled,
     degraded,
@@ -242,6 +295,11 @@ export function createTakeoverController(takeover: CursorTakeover): TakeoverCont
     initialize,
     requestToggle,
     confirmDisable,
+    toggleAgentsWindow,
+    updateAgentsWindow,
+    runAgentsWindowCommand,
+    copyAgentsWindowCommand,
+    openAppManagementSettings,
     toggleGrokCli,
     openDetail,
     closeDialog,
@@ -566,6 +624,168 @@ function DiagnosisPanel(props: { onOpenSettings: () => void }) {
   );
 }
 
+function agentsWindowStatusBadge(current: HarnessState): {
+  label: string;
+  tone: "neutral" | "success" | "warning";
+} {
+  const aw = current.agentsWindow;
+  if (aw.pendingAction === "apply") {
+    return { label: t("takeover.agentsWindow.status.pendingApply"), tone: "warning" };
+  }
+  if (aw.pendingAction === "restore") {
+    return { label: t("takeover.agentsWindow.status.pendingRestore"), tone: "warning" };
+  }
+  switch (aw.state) {
+    case "enabled":
+      return { label: t("takeover.agentsWindow.status.enabled"), tone: "success" };
+    case "disabled":
+      return { label: t("takeover.agentsWindow.status.disabled"), tone: "neutral" };
+    case "outdated":
+      return { label: t("takeover.agentsWindow.status.outdated"), tone: "warning" };
+    case "unreadable":
+      return { label: t("takeover.agentsWindow.status.unreadable"), tone: "warning" };
+    case "notFound":
+      return { label: t("takeover.agentsWindow.status.notFound"), tone: "neutral" };
+  }
+}
+
+function agentsWindowBody(current: HarnessState, mainEnabled: boolean) {
+  switch (current.agentsWindow.state) {
+    case "enabled":
+      return mainEnabled
+        ? t("takeover.agentsWindow.body.enabledActive")
+        : t("takeover.agentsWindow.body.enabledIdle");
+    case "disabled":
+      return t("takeover.agentsWindow.body.disabled");
+    case "outdated":
+      return t("takeover.agentsWindow.body.outdated");
+    case "unreadable":
+      return t("takeover.agentsWindow.body.unreadable");
+    case "notFound":
+      return t("takeover.agentsWindow.body.notFound");
+  }
+}
+
+function agentsWindowRunLabel(platform: string) {
+  if (platform === "windows") return t("takeover.agentsWindow.pending.runWindows");
+  if (platform === "linux") return t("takeover.agentsWindow.pending.runLinux");
+  return t("takeover.agentsWindow.pending.runMac");
+}
+
+function AgentsWindowCard() {
+  const c = useAppServices().takeoverController;
+  const aw = () => c.current().agentsWindow;
+  const badge = () => agentsWindowStatusBadge(c.current());
+  const checked = () => aw().state === "enabled" || aw().state === "outdated";
+  const canToggle = () =>
+    aw().state !== "notFound" &&
+    aw().state !== "unreadable" &&
+    (checked() || c.caReady());
+
+  return (
+    <Surface class="gap-2.5 px-3 py-2.5">
+      <View class="flex-row items-center justify-between gap-3">
+        <View class="min-w-0 flex-1 flex-row items-center gap-2">
+          <Text class="text-sm font-medium text-card-foreground">{t("takeover.agentsWindow.title")}</Text>
+          <StatusBadge label={badge().label} tone={badge().tone} />
+        </View>
+        <View class="shrink-0 flex-row items-center gap-2">
+          <If when={aw().state === "outdated" && c.caReady()}>
+            <Button
+              testID="takeover-agents-window-update"
+              label={t("takeover.agentsWindow.update")}
+              size="sm"
+              loading={c.busy()}
+              disabled={c.loading()}
+              onPress={c.updateAgentsWindow}
+            />
+          </If>
+          <If when={aw().state !== "notFound" && aw().state !== "unreadable"}>
+            <Switch
+              testID="takeover-agents-window-switch"
+              checked={checked()}
+              label={checked() ? t("takeover.agentsWindow.switch.disable") : t("takeover.agentsWindow.switch.enable")}
+              disabled={c.busy() || c.loading() || !canToggle()}
+              onChange={({ checked: next }) => c.toggleAgentsWindow(next)}
+            />
+          </If>
+        </View>
+      </View>
+      <Text class="text-xs leading-relaxed text-muted-foreground">
+        {agentsWindowBody(c.current(), c.enabled())}
+      </Text>
+      <If when={Boolean(aw().pendingAction && aw().manualCommand)}>
+        <View class="gap-2 rounded-(--radius) border border-warning/30 bg-warning/10 p-2.5">
+          <Text class="text-xs leading-relaxed text-warning">
+            {aw().canOpenAppManagement
+              ? aw().pendingAction === "restore"
+                ? t("takeover.agentsWindow.pending.restoreHintMac")
+                : t("takeover.agentsWindow.pending.applyHintMac")
+              : aw().pendingAction === "restore"
+                ? t("takeover.agentsWindow.pending.restoreHint")
+                : t("takeover.agentsWindow.pending.applyHint")}
+          </Text>
+          <View class="rounded-(--radius) bg-code p-2.5">
+            <Text class="select-text font-mono text-xs text-popover-foreground">
+              {aw().manualCommand ?? ""}
+            </Text>
+          </View>
+          <View class="flex-row flex-wrap items-center gap-2">
+            <If when={aw().canOpenAppManagement}>
+              <Button
+                testID="takeover-agents-window-permissions"
+                label={t("takeover.agentsWindow.pending.openPermissions")}
+                variant="primary"
+                size="sm"
+                onPress={() => void c.openAppManagementSettings()}
+              />
+            </If>
+            <If when={aw().canRunInTerminal}>
+              <Button
+                testID="takeover-agents-window-run"
+                label={agentsWindowRunLabel(c.current().platform)}
+                variant={aw().canOpenAppManagement ? "secondary" : "primary"}
+                size="sm"
+                loading={c.busy()}
+                disabled={c.loading()}
+                onPress={c.runAgentsWindowCommand}
+              />
+            </If>
+            <Button
+              testID="takeover-agents-window-retry"
+              label={
+                aw().pendingAction === "restore"
+                  ? t("takeover.agentsWindow.pending.retryRestore")
+                  : t("takeover.agentsWindow.pending.retryApply")
+              }
+              size="sm"
+              loading={c.busy()}
+              disabled={c.loading()}
+              onPress={() => c.toggleAgentsWindow(aw().pendingAction !== "restore")}
+            />
+            <Button
+              testID="takeover-agents-window-copy"
+              label={c.copiedAgentsCommand() ? t("common.copied") : t("takeover.agentsWindow.pending.copyCommand")}
+              variant="ghost"
+              size="sm"
+              onPress={() => void c.copyAgentsWindowCommand()}
+            />
+            <Button
+              testID="takeover-agents-window-refresh"
+              label={t("takeover.ca.refresh")}
+              variant="ghost"
+              size="sm"
+              loading={c.loading()}
+              disabled={c.busy()}
+              onPress={c.refresh}
+            />
+          </View>
+        </View>
+      </If>
+    </Surface>
+  );
+}
+
 export function TakeoverDialog(props: {
   origin?: DialogOrigin | null;
   onOpenSettings: () => void;
@@ -575,6 +795,12 @@ export function TakeoverDialog(props: {
     c.closeDialog();
     props.onOpenSettings();
   };
+  const showAgentsWindow = () =>
+    !c.statusError() &&
+    (c.caReady() ||
+      c.current().agentsWindow.state === "enabled" ||
+      c.current().agentsWindow.state === "outdated" ||
+      Boolean(c.current().agentsWindow.pendingAction));
 
   return (
     <>
@@ -685,6 +911,10 @@ export function TakeoverDialog(props: {
                 </View>
               </If>
             </Surface>
+          </If>
+
+          <If when={showAgentsWindow()}>
+            <AgentsWindowCard />
           </If>
 
           <If when={Boolean(c.statusError())}>

@@ -1,7 +1,7 @@
 # 移植记录：Cursor 接管（`local_app` → `harness`）
 
 上游实现：`cursor-byok/server/src/local_app/`（1149 行，含 `ca/`，含单测）。
-本移植：`apps/desktop/src/harness/`（2018 行，含单测）。
+本移植：`apps/desktop/src/harness/`（含 Agents Window 钩子与单测）。
 
 范围只有一件事：**让 Cursor 愿意走本地**——把它的网络栈指向本机代理、让它信任代理签发的证书、让它以为已登录。代理之后把请求改写给谁，是下一步（local loop 的服务端）的事。
 
@@ -9,19 +9,21 @@
 
 ```text
 cursor-byok/server/src/local_app/          apps/desktop/src/harness/
-├── mod.rs             235 行  CursorHarness  ├── mod.rs             1368 行
-├── proxy.rs           223 行  代理与路由      ├── proxy.rs           1301 行
+├── mod.rs             235 行  CursorHarness  ├── mod.rs             1679 行
+├── proxy.rs           223 行  代理与路由      ├── proxy.rs           1294 行
 ├── settings.rs        111 行  settings.json  ├── settings.rs         466 行
 ├── account.rs         175 行  state.vscdb    ├── account.rs          303 行
 ├── process.rs          91 行  结束 Cursor    ├── process.rs          104 行
-└── ca/                                    ├── ca.rs               295 行（目录收成单文件）
+└── ca/                                    ├── ca.rs               323 行（目录收成单文件）
     ├── mod.rs         239 行  CA 生成与信任   ├── windows.rs          554 行（Win32 ROOT 枚举 + HKCU\Environment\Path + WinINET 代理）
     └── windows.rs      75 行  Win32 ROOT 枚举 ├── state.rs            351 行（新增：意图与端口持久化）
                                                ├── upstream_proxy.rs  1222 行（新增：非 Cursor 上游代理链式转发）
-                                               └── grok_cli.rs        1048 行（新增：原生 grok CLI 包装器）
+                                               ├── grok_cli.rs        1135 行（新增：原生 grok CLI 包装器）
+                                               ├── daemon_patch.rs    1588 行（`cursor-byok-next` v0.1.7：Agents Window `daemon.cjs` 尾部代理钩子）
+                                               └── daemon_proxy_hook.js 187 行（注入 `daemon.cjs` 的独立 CJS 钩子模板）
 ```
 
-行数为 `wc -l` 实测，两侧都含 `#[cfg(test)]`。nsh 侧新增 `state.rs`、`upstream_proxy.rs`、`grok_cli.rs`、操作串行化、后端热接线、代理生命周期、结构化路由与状态降级测试。
+行数为 `wc -l` 实测，两侧都含 `#[cfg(test)]`。nsh 侧新增 `state.rs`、`upstream_proxy.rs`、`grok_cli.rs`、`daemon_patch.rs`、操作串行化、后端热接线、代理生命周期、结构化路由与状态降级测试。Agents Window 的上游参照是同一功能在 `cursor-byok-next` v0.1.7 的实现，不是最初的 `local_app`。
 
 `request_uses_local_cursor_token` 现由 `backend/` 账号与兼容 stub 消费。`is_cursor_host` / `UPSTREAM_URL_HEADER` 由转发层读取：
 
@@ -74,8 +76,9 @@ pub use self::proxy::{is_cursor_host, Routing as ProxyRouting, UPSTREAM_URL_HEAD
 | 29 | 启停参数 | `SetEnabled { enabled }`（HTTP DTO） | native 边界仍是 `setEnabled(enabled: boolean)`，核心是 `set_takeover(TakeoverIntent)` | 前端开关就该是布尔，但核心状态机不该收裸 bool；`From<bool>` 是唯一的翻译点 |
 | 30 | 首选端口的表示 | 整数端口，`0` 表示让系统分配 | `PortChoice::{Unset, OsAssigned, Fixed(NonZeroU16)}` | `Fixed(0)` 与 `OsAssigned` 原本是两个可构造但不相等的状态，落到文件后读回来会变成另一个；`NonZeroU16` 让零只可能是 `OsAssigned`。边界仍是 `Option<u16>` |
 | 31 | 读不出来的意图 / 外观 | 直接回默认值 | 仍是默认值，但拒绝文件与解析失败会带路径 `warn` | 缺文件是首次运行，静默；权限、I/O、JSON 损坏是故障，静默重置会让用户无法诊断 |
-| 32 | Agents Window（Glass）接管 | 无（上游只写 `settings.json`） | **已移除**（仅保留 IDE `settings.json` 与独立 `grokk` CLI 接管） | 向 Cursor 主进程注入代理环境变量会污染集成终端、Extension Host 等子进程并引入启动器/快捷方式/跨平台 daemon 回收复杂度；先移除 Agents Window 支持以保持主进程零代理环境变量注入 |
-| 33 | 结束 Cursor 的时机与范围 | 仅当 `settings.json` 尚未生效时 `pkill Cursor` | 与上游一致：仅在 enable 新建代理或 `settings.json` 尚未生效时结束 `Cursor`（加速重载设置）；disable 不结束 Cursor。测试 `HarnessPaths.live_cursor_session = false`，不碰真实会话 | 不再向 Cursor 主进程注入代理 env，也不托管 Glass daemon，无需捕获路径、等待退出、bootout launchd 或扫描 Windows detached `node.exe` |
+| 32a | CA 失效后的接管状态 | 代理仍在跑且 `settings.json` 仍匹配时继续报 `enabled` | 与 `cursor-byok-next` v0.1.7 一致：只有 CA 为 `Ready` 且意图为开启时才报 `enabled`，否则 `degraded` | CA 丢失后继续显示已接管会掩盖代理证书链已经失效；状态轮询仍不向调用方返回错误 |
+| 32 | Agents Window（Glass / `grok-agents`）接管 | `cursor-byok` 的 `local_app` 不处理；更早的实验向 Cursor **主进程**注入代理 env | 从 `cursor-byok-next` v0.1.7 移植 `daemon_patch.rs` + `daemon_proxy_hook.js`，作为**独立开关**（`HarnessState.agentsWindow`）。启用前要求 CA 为 `Ready`，再在 `daemon.cjs` 尾部 `runDaemonProcess` 前插入托管钩子；不碰 `workbench.*.js`，不往 Cursor 主进程灌代理 env。主接管开关不读写 `daemon.cjs`。直接写入失败时把 SHA-256 校验脚本暂存到 `<data_dir>/daemon-patch/`；macOS 引导 App 管理授权，Windows/Linux 可提权执行。钩子只在 `harness.json` 的 `enabled=true` 且 `proxyPort` 合法时生效。还原不要求 CA 仍有效 | 旧主进程注入会污染集成终端与 Extension Host。v0.1.7 的 daemon 钩子把代理 env 限制在 Agents Window 后台进程，且与 IDE `settings.json` 接管解耦，因此可以在保持不变量的前提下恢复该能力。本仓库差异：标记、环境变量、数据目录与提示文案改为 AlphaIO BYOK；发现路径只认 Cursor 安装，不扫 `Grok Build.app`；测试注入临时 `daemon.cjs`，不读真实 `/Applications/Cursor.app` |
+| 33 | 结束 Cursor 的时机与范围 | 仅当 `settings.json` 尚未生效时 `pkill Cursor` | 与上游一致：仅在 enable 新建代理或 `settings.json` 尚未生效时结束 `Cursor`（加速重载设置）；disable 与 `status()` 不结束任何进程，也不批量终止 `grok-agents`。已在运行的 daemon 要等重启 Cursor 才加载新钩子。测试 `HarnessPaths.live_cursor_session = false`，不碰真实会话 | 避免误杀其他安装实例或正在执行的 Agent 任务；钩子本身不依赖强制结束 daemon |
 | 34 | 原生 `grok` CLI 接管（`grokk`） | 无 | 新增 `grok_cli.rs`：全平台统一在 `~/.alphaio-byok/cli/bin/` 安装独立启动器 `grokk`（不修改/劫持原版 `grok`）。macOS/Linux 写可执行脚本 `grokk` 并在 `~/.zshrc`/`~/.bashrc` 按托管起止签名写入/移除 `PATH` 块；Windows 写 `grokk.cmd`（纯 `setlocal` + `findstr`，CMD 与 PowerShell 通用、不受 `ExecutionPolicy` 限制）及 `grokk`（Git Bash），并经 `windows.rs` 在 `HKCU\Environment\Path`（`REG_EXPAND_SZ`）注册/移除目录并广播 `WM_SETTINGCHANGE`。启动器运行时动态读取 `harness.json` 端口，仅为本次 `grok` 子进程覆写大小写 `HTTPS_PROXY`/`https_proxy`/`HTTP_PROXY`/`http_proxy` 与清洗后的 `NO_PROXY`/`no_proxy`，清除 `ALL_PROXY`/`all_proxy`，并注入 `NODE_USE_ENV_PROXY=1`/`NODE_USE_SYSTEM_CA=1`/`NODE_EXTRA_CA_CERTS`/`GROK_HTTP_COMPATIBILITY=http1.1`（未设真实凭据时补 `CURSOR_AUTH_TOKEN`）。同时 `backend/catalog.rs`（`AvailableModels`）与 `backend/analytics.rs`（`BootstrapStatsig`）按请求 `Content-Type` 兼容 Connect JSON | 原生 `grok` CLI 不读 `settings.json`、自带 Node 需显式 `NODE_USE_ENV_PROXY=1` 与 `NODE_EXTRA_CA_CERTS` 才能走代理并信任本机 CA、需 `GROK_HTTP_COMPATIBILITY=http1.1` 才会落到 `RunInferenceSSE` + `BidiAppend`，且原生 Rust 壳对 `AvailableModels`/`BootstrapStatsig` 发 Connect JSON。独立 `grokk` 命令可同时兼容 CMD / PowerShell / Git Bash / zsh / bash，且不污染全局 Node 进程与原版 `grok` |
 | 35 | `http.noProxy` 保留与停用还原 | 启用时直接删除 `http.noProxy`，停用不还原 | 启用时在 `settings.rs` 保留用户的非 Cursor `http.noProxy` 条目（剔除 `*`、`*.cursor.sh`、`.sh` 等旁路项，兼容字符串与数组）并补全 `["localhost", "127.0.0.1", "::1"]`；首次写入前的原值与写入结果备份到 `harness.json`（`savedNoProxy`），停用或残留清理时仅当 `http.noProxy` 未被用户改写时原样还原，若期间被用户编辑则保留用户新值 | 直接删除 `http.noProxy` 会让回环与企业内网请求经过本地代理，且停用后永久丢失用户原配置；备份加变更比对既防止 `*.cursor.sh` 逃逸，又在停用后无损恢复 |
 | 36 | 非 Cursor 流量上游代理链式转发与超时 | `hudsucker` 默认直连且无建连超时 | 新增 `upstream_proxy.rs` 并在 `proxy.rs` 的 `CursorRelay::handle_request` 接管非 `*.cursor.sh` 的 `CONNECT` 与明文 HTTP 转发：读取进程环境并回退系统代理（macOS `scutil --proxy`、Windows WinINET `Internet Settings`），自动屏蔽本应用自身回环端口防自环；按原 `NO_PROXY` / CIDR / 回环规则决定直连或链式走上游 HTTP / SOCKS5（含认证）代理，强制 15s 建连超时，失败直接返回 502/504 而非静默 200 | Cursor / `grokk` 经本地代理访问外部域名（如 GitHub、npm、`api.x.ai`）时，在用户原本依赖 Clash / 企业代理的环境下直连会超时失败；上游链式转发+超时保证外部流量行为与接管前一致 |
@@ -150,6 +153,9 @@ http.noProxy                          = [用户非 Cursor 排除项..., "localho
 new Harness()                               // 读 harness.json，恢复端口与开关
 await harness.status()                      // HarnessState，见下
 await harness.setEnabled(enabled)           // 切接管；CA 未信任时抛错且不动 Cursor
+await harness.setAgentsWindowEnabled(en)    // 独立启停 Agents Window 钩子（权限受限时暂存脚本）
+await harness.runAgentsWindowCommand()      // 调起终端/系统提权执行暂存脚本
+await harness.openAppManagementSettings()   // macOS 打开「隐私与安全性 → App 管理」
 await harness.initializeCa()                // 生成缺失的 CA（阻塞工作，跑在 blocking 线程）
 await harness.setBackendAddr("127.0.0.1:3000") // local loop 监听后接线，可晚于启用
 await harness.cleanupStaleSettings()        // 清崩溃残留，返回是否清掉了
@@ -167,6 +173,14 @@ interface HarnessState {
   proxyUrl?: string | null;      // 仅在运行时存在
   proxyPort?: number | null;
   caInstallCommand?: string | null;  // sudo 命令，只展示不执行
+  agentsWindow: {
+    state: "notFound" | "disabled" | "enabled" | "outdated" | "unreadable";
+    targetPaths: string[];
+    pendingAction?: "apply" | "restore" | null;
+    manualCommand?: string | null;
+    canRunInTerminal: boolean;
+    canOpenAppManagement: boolean;
+  };
 }
 ```
 
@@ -217,6 +231,8 @@ nsh test                    # 28 passed（含 App.test.tsx）
 | `a_stale_proxy_settings_file_is_degraded` / `unreadable_settings_still_return_a_degraded_status` | 状态矩阵与只读降级 |
 | `sanitizes_no_proxy_entries_preserving_user_rules_and_loopback` / `posix_no_proxy_snippet_matches_rust_sanitizer_in_sh_and_zsh` | #35：`NO_PROXY` 清洗与 `sh`/`zsh` 启动脚本执行验证 |
 | `decodes_windows_registry_utf16_strings` / `adds_and_removes_windows_path_entries_case_insensitively` | #34：Windows UTF-16 注册表字符串解码与 `HKCU\Environment\Path` 增删 |
+| `patches_idempotently_saves_verified_backup_and_restores_bit_for_bit` / `strip_finds_marker_even_when_large_content_was_appended_past_fast_tail` / `refresh_then_strip_preserves_external_edits_outside_the_block` / `strip_never_overwrites_a_newer_clean_cursor_update_with_an_old_backup` / `permission_denied_stages_verified_posix_apply_and_restore_scripts` / `patched_daemon_runtime_injects_proxy_when_enabled_and_is_noop_when_disabled` / `conditional_write_rejects_same_length_edits_and_deleted_targets` | #32：`daemon.cjs` 备份+哈希校验还原、全文件扫描剥离、不覆写新版更新、权限受限暂存脚本，以及主接管关闭时钩子 no-op |
+| `main_takeover_never_touches_daemon_cjs_or_degrades_on_it` / `independent_agents_window_switch_respects_ca_and_decouples_from_main_takeover` / `agents_window_permission_denied_stages_command_without_degrading_main_takeover` / `status_and_backend_attach_do_not_write_files_after_ca_becomes_invalid` | #32/#33：主接管与 Agents Window 解耦、独立开关遵守 CA 门禁、失效后仍可还原、权限受限不降级主接管 |
 
 **未做的验证**：没有在真机 Cursor 上跑通完整接管（需要 sudo 信任 CA、会结束 Cursor 进程）。这一步的验收是单测与类型检查，端到端留给接管页一起做。
 

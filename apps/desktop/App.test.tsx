@@ -2,6 +2,11 @@ import { expect, open, test, type OpenOptions } from "nsh/test";
 import { Harness } from "alphaio-byok/native";
 import type {
   AskQuestionSettings,
+  BackupExportRequest,
+  BackupExportResult,
+  BackupImportRequest,
+  BackupImportResult,
+  BackupInspectResult,
   CallDetail,
   CallRecord,
   CallsSnapshot,
@@ -26,6 +31,14 @@ const missing: HarnessState = {
   settingsApplied: false,
   preferredProxyPort: null,
   dataDir: "/Users/test/.alphaio-byok",
+  agentsWindow: {
+    state: "disabled",
+    targetPaths: ["/Applications/Cursor.app/Contents/Resources/app/extensions/cursor-agent-host/dist/agent-host-daemon/dist/bin/daemon.cjs"],
+    pendingAction: null,
+    manualCommand: null,
+    canRunInTerminal: false,
+    canOpenAppManagement: true,
+  },
   grokCli: {
     supported: true,
     installed: false,
@@ -262,6 +275,38 @@ function options(
           current = { ...current, preferredProxyPort: port };
           return current;
         },
+        "cursor.setAgentsWindowEnabled": ({ enabled: next }: { enabled: boolean }) => {
+          calls.push(next ? "agents-window-on" : "agents-window-off");
+          current = {
+            ...current,
+            agentsWindow: {
+              ...current.agentsWindow,
+              state: next ? "enabled" : "disabled",
+              pendingAction: null,
+              manualCommand: null,
+              canRunInTerminal: false,
+            },
+          };
+          return current;
+        },
+        "cursor.runAgentsWindowCommand": () => {
+          calls.push("agents-window-run");
+          const applied = current.agentsWindow.pendingAction === "apply";
+          current = {
+            ...current,
+            agentsWindow: {
+              ...current.agentsWindow,
+              state: applied ? "enabled" : "disabled",
+              pendingAction: null,
+              manualCommand: null,
+              canRunInTerminal: false,
+            },
+          };
+          return current;
+        },
+        "cursor.openAppManagementSettings": () => {
+          calls.push("agents-window-permissions");
+        },
         "cursor.setGrokCliEnabled": ({ enabled: next }: { enabled: boolean }) => {
           calls.push(next ? "grok-cli-on" : "grok-cli-off");
           current = {
@@ -449,6 +494,107 @@ function options(
                 : "",
           };
           return imageGen;
+        },
+        "backup.pickExportPath": ({ suggestedName }: { suggestedName: string }): string | null | Promise<string | null> => {
+          calls.push(`backup-pick-export:${suggestedName}`);
+          return "/tmp/exported-backup.json";
+        },
+        "backup.pickImportPath": (): string | null => {
+          calls.push("backup-pick-import");
+          return "/tmp/incoming-backup.json";
+        },
+        "backup.exportBackup": ({ request }: { request: BackupExportRequest }): BackupExportResult => {
+          calls.push(
+            `backup-export:${request.path}:secrets=${request.includeSecrets ? 1 : 0}:enc=${request.password ? 1 : 0}:port=${request.clientState.preferredProxyPort ?? "null"}:appearance=${request.clientState.ui.appearance}:locale=${request.clientState.ui.locale ?? "system"}:autoUpdate=${request.clientState.ui.autoUpdateCheck ? 1 : 0}`,
+          );
+          return {
+            path: request.path,
+            fileName: request.path.split("/").pop() ?? request.path,
+            encrypted: Boolean(request.password),
+            includesSecrets: request.includeSecrets,
+            customProviderCount: providerList.filter((p) => p.kind === "custom").length,
+            modelCount: providerList.reduce((acc, p) => acc + p.models.length, 0),
+            keyCount: request.includeSecrets
+              ? providerList.reduce((acc, p) => acc + p.keys.length, 0)
+              : 0,
+          };
+        },
+        "backup.inspectBackup": ({
+          path,
+          password,
+        }: {
+          path: string;
+          password: string | null;
+        }): BackupInspectResult => {
+          calls.push(`backup-inspect:${path}:${password ?? ""}`);
+          return {
+            status: "ready",
+            fileName: path.split("/").pop() ?? path,
+            contentDigest: "digest-mock-1",
+            formatVersion: 1,
+            exportedAt: "2026-12-16T10:00:00Z",
+            appVersion: "0.1.1",
+            encrypted: false,
+            includesSecrets: true,
+            preview: {
+              customProviderCount: 2,
+              modelCount: 4,
+              keyCount: 3,
+              sections: [
+                "providers",
+                "catalog",
+                "web-tools",
+                "image-gen",
+                "grok-cli",
+                "preferred-port",
+                "desktop",
+                "ui",
+              ],
+            },
+          };
+        },
+        "backup.importBackup": ({ request }: { request: BackupImportRequest }): BackupImportResult => {
+          calls.push(
+            `backup-import:${request.path}:${request.scope}:${request.mode}:pw=${request.password ? 1 : 0}`,
+          );
+          calls.push(`backup-import-digest:${request.expectedDigest}`);
+          return {
+            scope: request.scope,
+            mode: request.mode,
+            includesSecrets: true,
+            providersIncluded: true,
+            customProviderCount: 2,
+            addedProviders: 1,
+            updatedProviders: 1,
+            preservedProviders: request.mode === "merge" ? 1 : 0,
+            modelCount: 4,
+            importedClientState:
+              request.scope === "providers-only"
+                ? {}
+                : {
+                    harness: { preferredProxyPort: 41234 },
+                    grokCli: {
+                      promptSuggestions: false,
+                      promptSuggestionsModel: null,
+                      promptSuggestionsReasoningEffort: null,
+                      turnSummary: true,
+                      titleRefresh: true,
+                      sessionRecap: true,
+                      sessionSummaryModel: null,
+                      sessionSummaryReasoningEffort: null,
+                    },
+                    desktop: {
+                      showDockIcon: false,
+                      silentStart: true,
+                      interfaceFont: "system",
+                    },
+                    ui: {
+                      appearance: "dark",
+                      locale: "en-US",
+                      autoUpdateCheck: false,
+                    },
+                  },
+          };
         },
         "calls.snapshot": () => log,
         "calls.overview": () => sampleOverview,
@@ -986,6 +1132,69 @@ test("调用详细页显示调用记录与详情", async () => {
   await app.press("返回");
   await app.waitUntil(() => !app.texts().includes("Call ID"));
   expect(app.texts()).toContain("GPT-5");
+});
+
+test("Agents Window 开关独立于主接管，详情弹窗可开关", async () => {
+  const calls: string[] = [];
+  const app = await open("./test-fixtures/App.tsx", options(enabled, calls));
+  expect(app.texts()).toContain("Cursor · 已接管");
+  await app.press("id:takeover-dock-button");
+  expect(app.texts()).toContain("Agents Window");
+  expect(app.texts()).toContain("未开启");
+  await app.press("id:takeover-agents-window-switch");
+  expect(calls).toContain("agents-window-on");
+  expect(app.texts()).toContain("已开启");
+  await app.press("id:takeover-agents-window-switch");
+  expect(calls).toContain("agents-window-off");
+  expect(app.texts()).toContain("未开启");
+});
+
+test("Agents Window 权限受限时在 macOS 引导 App 管理授权并支持重试与复制命令", async () => {
+  const calls: string[] = [];
+  const staged: HarnessState = {
+    ...enabled,
+    agentsWindow: {
+      state: "disabled",
+      targetPaths: ["/Applications/Cursor.app/Contents/Resources/app/extensions/cursor-agent-host/dist/agent-host-daemon/dist/bin/daemon.cjs"],
+      pendingAction: "apply",
+      manualCommand: "sh '/Users/test/.alphaio-byok/daemon-patch/apply.sh'",
+      canRunInTerminal: false,
+      canOpenAppManagement: true,
+    },
+  };
+  const app = await open("./test-fixtures/App.tsx", options(staged, calls));
+  expect(app.texts()).toContain("Cursor · 已接管");
+  await app.press("id:takeover-dock-button");
+  expect(app.texts()).toContain("等待应用");
+  expect(app.texts()).toContain("sh '/Users/test/.alphaio-byok/daemon-patch/apply.sh'");
+  await app.press("id:takeover-agents-window-copy");
+  expect(calls).toContain("copy:sh '/Users/test/.alphaio-byok/daemon-patch/apply.sh'");
+  await app.press("id:takeover-agents-window-permissions");
+  expect(calls).toContain("agents-window-permissions");
+  await app.press("id:takeover-agents-window-retry");
+  expect(calls).toContain("agents-window-on");
+  expect(app.texts()).toContain("已开启");
+});
+
+test("Agents Window 在 Windows/Linux 权限受限时支持直接授权执行", async () => {
+  const calls: string[] = [];
+  const staged: HarnessState = {
+    ...enabled,
+    platform: "windows",
+    agentsWindow: {
+      state: "disabled",
+      targetPaths: ["C:\\Program Files\\cursor\\resources\\app\\extensions\\cursor-agent-host\\dist\\agent-host-daemon\\dist\\bin\\daemon.cjs"],
+      pendingAction: "apply",
+      manualCommand: "powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\\Users\\test\\.alphaio-byok\\daemon-patch\\apply.ps1'",
+      canRunInTerminal: true,
+      canOpenAppManagement: false,
+    },
+  };
+  const app = await open("./test-fixtures/App.tsx", options(staged, calls));
+  await app.press("id:takeover-dock-button");
+  await app.press("id:takeover-agents-window-run");
+  expect(calls).toContain("agents-window-run");
+  expect(app.texts()).toContain("已开启");
 });
 
 test("找不到调用时显示独立空状态", async () => {
@@ -3583,4 +3792,414 @@ test("系统设置中可配置 Grok CLI 辅助调用开关与模型", async () =
   await app.press("跟随当前会话模型");
   await app.waitUntil(() => calls.includes("grok-cli-settings:0:0:1:1::::"));
   await app.waitUntil(() => !app.shows("id:settings-grok-session-summary-effort"));
+});
+
+test("配置备份导出支持含密钥与密码加密校验", async () => {
+  const calls: string[] = [];
+  const app = await open("./test-fixtures/App.tsx", options(ready, calls));
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-export"));
+
+  await app.press("id:settings-backup-export");
+  await app.waitUntil(() => app.shows("id:backup-export-confirm"));
+
+  // 开启加密后，空密码与两次密码不一致都会阻止提交
+  await app.press("id:backup-export-encrypt");
+  await app.waitUntil(() => app.shows("id:backup-export-password"));
+  await app.type("id:backup-export-password", "secret-123");
+  await app.type("id:backup-export-password-confirm", "secret-456");
+  await app.waitUntil(() => app.texts().includes("两次输入的密码不一致。"));
+
+  // 修正确认密码并关闭包含密钥开关后导出
+  await app.press("id:backup-export-include-secrets");
+  await app.clear("id:backup-export-password-confirm");
+  await app.type("id:backup-export-password-confirm", "secret-123");
+  await app.press("id:backup-export-confirm");
+
+  await app.waitUntil(() =>
+    calls.some((entry) =>
+      entry.startsWith("backup-export:/tmp/exported-backup.json:secrets=0:enc=1:"),
+    ),
+  );
+  await app.waitUntil(() =>
+    app.texts().some((text) => text.includes("已加密导出至 exported-backup.json")),
+  );
+});
+
+test("配置备份导入支持仅导入合并供应商与模型且不改动其他系统设置", async () => {
+  const calls: string[] = [];
+  const app = await open("./test-fixtures/App.tsx", options(ready, calls));
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-confirm"));
+  expect(app.texts()).toContain("2 个自定义供应商 · 4 个模型 · 3 个密钥");
+
+  await app.press("id:backup-import-scope-providers-only");
+  await app.waitUntil(() =>
+    app.texts().includes("仅恢复供应商与模型，其余配置项将被跳过。"),
+  );
+
+  await app.press("id:backup-import-confirm");
+  await app.waitUntil(() =>
+    calls.includes("backup-import:/tmp/incoming-backup.json:providers-only:merge:pw=0"),
+  );
+  await app.waitUntil(() =>
+    app.texts().some((text) => text.includes("已仅恢复供应商与模型")),
+  );
+
+  expect(calls.some((entry) => entry.startsWith("port:"))).toBe(false);
+  expect(calls.some((entry) => entry.startsWith("grok-cli-settings:"))).toBe(false);
+  expect(calls.some((entry) => entry.startsWith("dock-"))).toBe(false);
+  expect(calls.some((entry) => entry.startsWith("silent-"))).toBe(false);
+});
+
+test("配置备份全量覆盖导入同步应用端口、Grok CLI、桌面与界面偏好", async () => {
+  const calls: string[] = [];
+  const app = await open("./test-fixtures/App.tsx", options(ready, calls));
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-mode-replace"));
+  await app.press("id:backup-import-mode-replace");
+  await app.press("id:backup-import-confirm");
+
+  await app.waitUntil(() =>
+    calls.includes("backup-import:/tmp/incoming-backup.json:all:replace:pw=0"),
+  );
+  await app.waitUntil(() => calls.includes("port:41234"));
+  await app.waitUntil(() => calls.includes("dock-off"));
+  await app.waitUntil(() => calls.includes("silent-on"));
+  await app.waitUntil(() => calls.includes("appearance:dark"));
+  await app.waitUntil(() => app.texts().includes("System settings"));
+  expect(calls).toContain("grok-cli-settings:0:1:1:1::::");
+});
+
+test("加密备份导入在密码错误时保留弹窗提示，输入正确密码后解锁预览并完成导入", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  setup.host.handlers["backup.inspectBackup"] = ({
+    path,
+    password,
+  }: {
+    path: string;
+    password: string | null;
+  }): BackupInspectResult => {
+    calls.push(`backup-inspect:${path}:${password ?? ""}`);
+    if (!password) {
+      return {
+        status: "needs-password",
+        fileName: "secret-backup.json",
+        contentDigest: "digest-secret-1",
+        formatVersion: 1,
+        exportedAt: "2026-12-16T10:00:00Z",
+        appVersion: "0.1.1",
+        encrypted: true,
+        includesSecrets: true,
+        preview: null,
+      };
+    }
+    if (password !== "open-sesame") {
+      return {
+        status: "wrong-password",
+        fileName: "secret-backup.json",
+        contentDigest: "digest-secret-1",
+        formatVersion: 1,
+        exportedAt: "2026-12-16T10:00:00Z",
+        appVersion: "0.1.1",
+        encrypted: true,
+        includesSecrets: true,
+        preview: null,
+      };
+    }
+    return {
+      status: "ready",
+      fileName: "secret-backup.json",
+      contentDigest: "digest-secret-1",
+      formatVersion: 1,
+      exportedAt: "2026-12-16T10:00:00Z",
+      appVersion: "0.1.1",
+      encrypted: true,
+      includesSecrets: true,
+      preview: {
+        customProviderCount: 1,
+        modelCount: 2,
+        keyCount: 1,
+        sections: ["providers", "catalog"],
+      },
+    };
+  };
+
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-password"));
+
+  await app.type("id:backup-import-password", "wrong");
+  await app.press("id:backup-import-decrypt");
+  await app.waitUntil(() =>
+    app.texts().includes("密码错误或备份文件已损坏，请重新输入。"),
+  );
+  expect(app.shows("id:backup-import-password")).toBe(true);
+
+  await app.clear("id:backup-import-password");
+  await app.type("id:backup-import-password", "open-sesame");
+  await app.press("id:backup-import-decrypt");
+  await app.waitUntil(() => app.shows("id:backup-import-confirm"));
+
+  await app.press("id:backup-import-confirm");
+  await app.waitUntil(() =>
+    calls.includes("backup-import:/tmp/incoming-backup.json:all:merge:pw=1"),
+  );
+});
+
+test("取消系统文件选择对话框时配置备份导入静默返回且不报错", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  setup.host.handlers["backup.pickImportPath"] = () => {
+    calls.push("backup-pick-import:cancel");
+    return null;
+  };
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => calls.includes("backup-pick-import:cancel"));
+  expect(app.shows("id:backup-import-confirm")).toBe(false);
+  expect(app.shows("id:backup-import-password")).toBe(false);
+});
+
+test("加密导出执行期间忽略取消并保持提交时的加密密码不退化为明文", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  let resolvePick!: (path: string | null) => void;
+  setup.host.handlers["backup.pickExportPath"] = () =>
+    new Promise<string | null>((resolve) => {
+      calls.push("backup-pick-export:pending");
+      resolvePick = resolve;
+    });
+
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-export"));
+
+  await app.press("id:settings-backup-export");
+  await app.waitUntil(() => app.shows("id:backup-export-encrypt"));
+  await app.press("id:backup-export-encrypt");
+  await app.waitUntil(() => app.shows("id:backup-export-password"));
+  await app.type("id:backup-export-password", "keep-encrypted-pw");
+  await app.type("id:backup-export-password-confirm", "keep-encrypted-pw");
+
+  const submitPromise = app.press("id:backup-export-confirm");
+  await app.waitUntil(() => calls.includes("backup-pick-export:pending"));
+
+  // Try dismissing with Escape while export is in-flight: dialog must stay open and password intact.
+  await app.keyboard.press("Escape");
+  expect(app.shows("id:backup-export-confirm")).toBe(true);
+
+  resolvePick("/tmp/in-flight-encrypted.json");
+  await submitPromise;
+  await app.waitUntil(() =>
+    calls.some((entry) => entry.startsWith("backup-export:/tmp/in-flight-encrypted.json:")),
+  );
+  expect(
+    calls.some((entry) =>
+      entry.startsWith("backup-export:/tmp/in-flight-encrypted.json:secrets=1:enc=1:"),
+    ),
+  ).toBe(true);
+});
+
+test("配置备份导入会将预览阶段的文件摘要透传至确认导入请求", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-confirm"));
+  await app.press("id:backup-import-confirm");
+
+  await app.waitUntil(() => calls.includes("backup-import-digest:digest-mock-1"));
+});
+
+test("Windows 导入增强字体偏好时会触发字体安装，失败时纳入部分警告", async () => {
+  const calls: string[] = [];
+  const winSetup = options({ ...ready, platform: "windows" }, calls);
+  winSetup.host.handlers["backup.importBackup"] = ({
+    request,
+  }: {
+    request: BackupImportRequest;
+  }): BackupImportResult => {
+    calls.push(`backup-import-win:${request.expectedDigest}`);
+    return {
+      scope: request.scope,
+      mode: request.mode,
+      includesSecrets: true,
+      providersIncluded: true,
+      customProviderCount: 1,
+      addedProviders: 1,
+      updatedProviders: 0,
+      preservedProviders: 0,
+      modelCount: 1,
+      importedClientState: {
+        desktop: {
+          showDockIcon: true,
+          silentStart: false,
+          interfaceFont: "enhanced",
+        },
+      },
+    };
+  };
+  winSetup.host.handlers["desktop.installEnhancedFont"] = () => {
+    calls.push("font:install-fail");
+    throw new Error("字体镜像不可达");
+  };
+
+  const winApp = await open("./test-fixtures/App.tsx", winSetup);
+  await winApp.press("系统设置");
+  await winApp.waitUntil(() => winApp.shows("id:settings-tab-network"));
+  await winApp.press("id:settings-tab-network");
+  await winApp.waitUntil(() => winApp.shows("id:settings-backup-import"));
+
+  await winApp.press("id:settings-backup-import");
+  await winApp.waitUntil(() => winApp.shows("id:backup-import-confirm"));
+  await winApp.press("id:backup-import-confirm");
+
+  await winApp.waitUntil(() => calls.includes("font:install-fail"));
+  await winApp.waitUntil(() =>
+    winApp.texts().some((text) => text.includes("字体镜像不可达")),
+  );
+  expect(calls).not.toContain("font:enhanced");
+});
+
+test("配置备份导入时界面偏好持久化失败会纳入部分警告而不报告静默成功", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  setup.modules = {
+    ...setup.modules,
+    nsh: {
+      ...setup.modules?.nsh,
+      ...({
+        "Storage.setItem": async () => {
+          calls.push("storage-set-fail");
+          throw new Error("偏好存储不可写");
+        },
+      } as object),
+    },
+  };
+
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-confirm"));
+  await app.press("id:backup-import-confirm");
+
+  await app.waitUntil(() => calls.includes("storage-set-fail"));
+  await app.waitUntil(() =>
+    app.texts().some((text) => text.includes("偏好存储不可写")),
+  );
+});
+
+test("导出备份时读取桌面偏好失败会中止导出并在弹窗报错，不写入占位默认值", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  let desktopCalls = 0;
+  const originalSnapshot = setup.host.handlers["desktop.snapshot"];
+  setup.host.handlers["desktop.snapshot"] = () => {
+    desktopCalls += 1;
+    if (desktopCalls >= 2) {
+      calls.push("desktop-snapshot-fail");
+      throw new Error("无法读取桌面偏好");
+    }
+    return originalSnapshot();
+  };
+
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-export"));
+
+  await app.press("id:settings-backup-export");
+  await app.waitUntil(() => app.shows("id:backup-export-confirm"));
+  await app.press("id:backup-export-confirm");
+
+  await app.waitUntil(() => calls.includes("desktop-snapshot-fail"));
+  await app.waitUntil(() => app.texts().includes("无法读取桌面偏好"));
+  expect(calls.some((entry) => entry.startsWith("backup-export:"))).toBe(false);
+});
+
+test("不含供应商模块的部分备份导入后显示系统设置恢复文案而非零供应商统计", async () => {
+  const calls: string[] = [];
+  const setup = options(ready, calls);
+  setup.host.handlers["backup.inspectBackup"] = ({ path }: { path: string }): BackupInspectResult => ({
+    status: "ready",
+    fileName: path.split("/").pop() ?? path,
+    contentDigest: "digest-settings-only",
+    formatVersion: 1,
+    exportedAt: "2026-12-16T10:00:00Z",
+    appVersion: "0.1.1",
+    encrypted: false,
+    includesSecrets: false,
+    preview: {
+      customProviderCount: 0,
+      modelCount: 0,
+      keyCount: 0,
+      sections: ["catalog"],
+    },
+  });
+  setup.host.handlers["backup.importBackup"] = ({
+    request,
+  }: {
+    request: BackupImportRequest;
+  }): BackupImportResult => ({
+    scope: request.scope,
+    mode: request.mode,
+    includesSecrets: false,
+    providersIncluded: false,
+    customProviderCount: 0,
+    addedProviders: 0,
+    updatedProviders: 0,
+    preservedProviders: 0,
+    modelCount: 0,
+    importedClientState: {},
+  });
+
+  const app = await open("./test-fixtures/App.tsx", setup);
+  await app.press("系统设置");
+  await app.waitUntil(() => app.shows("id:settings-tab-network"));
+  await app.press("id:settings-tab-network");
+  await app.waitUntil(() => app.shows("id:settings-backup-import"));
+
+  await app.press("id:settings-backup-import");
+  await app.waitUntil(() => app.shows("id:backup-import-confirm"));
+  await app.press("id:backup-import-confirm");
+
+  await app.waitUntil(() =>
+    app.texts().includes("已恢复备份中包含的系统设置，未修改本地供应商与模型。"),
+  );
 });

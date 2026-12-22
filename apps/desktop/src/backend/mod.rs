@@ -3,6 +3,7 @@
 mod account;
 mod analytics;
 mod auto_review;
+pub(crate) mod backup;
 pub(crate) mod catalog;
 mod commit_message;
 mod compatibility;

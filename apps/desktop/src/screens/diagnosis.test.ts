@@ -13,6 +13,14 @@ const harness = (over: Partial<HarnessState> = {}): HarnessState => ({
   preferredProxyPort: null,
   dataDir: "/tmp",
   caInstallCommand: null,
+  agentsWindow: {
+    state: "notFound",
+    targetPaths: [],
+    pendingAction: null,
+    manualCommand: null,
+    canRunInTerminal: false,
+    canOpenAppManagement: false,
+  },
   grokCli: {
     supported: false,
     installed: false,

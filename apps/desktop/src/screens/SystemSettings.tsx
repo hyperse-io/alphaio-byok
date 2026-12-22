@@ -2,9 +2,10 @@ import { appInfo, createMotion, openUrl, resource, signal, Text, View } from "ns
 import { Application, currentWindow } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { shellInfo } from "nsh/updater";
-import type { AskQuestionSettings as AskQuestionConfig, CallsSnapshot, CustomProviderView, DesktopState, GrokCliSettings as GrokCliConfig, ImageGenPatch, InterfaceFont, ModelsState, ContextPreset, ProviderModelView, ProvidersSnapshot, SubagentMode, WebToolsPatch } from "alphaio-byok/native";
+import type { AskQuestionSettings as AskQuestionConfig, BackupClientState, BackupImportResult, CallsSnapshot, CustomProviderView, DesktopState, GrokCliSettings as GrokCliConfig, ImageGenPatch, InterfaceFont, ModelsState, ContextPreset, ProviderModelView, ProvidersSnapshot, SubagentMode, WebToolsPatch } from "alphaio-byok/native";
 import { useAppServices } from "./services";
 import { AskQuestionSettings, defaultAskQuestionSettings } from "./AskQuestionSettings";
+import { BackupSettings } from "./BackupSettings";
 import { defaultGrokCliSettings, GrokCliSettings } from "./GrokCliSettings";
 import { defaultImageGenState, ImageGenSettings } from "./ImageGenSettings";
 import { defaultWebToolsState, WebToolsSettings } from "./WebToolsSettings";
@@ -32,7 +33,7 @@ import { StatusBadge } from "../ui/Surface";
 import { Switch } from "../ui/Switch";
 import { Tabs } from "../ui/Tabs";
 import { playDirectionalReveal } from "../ui/motion";
-import { chooseLocale, languageItems, localePreference } from "./Language";
+import { chooseLocale, languageItems, localePreference, readLocale } from "./Language";
 import {
   autoUpdateCheck,
   checkForUpdates,
@@ -138,6 +139,7 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
     providers: providersService,
     webTools: webToolsService,
     imageGen: imageGenService,
+    backup: backupService,
   } = useAppServices();
   const calls = resource(() => callsService.snapshot(), { initialValue: emptyCalls });
   const models = resource(() => modelsService.snapshot(), { initialValue: initialModels });
@@ -211,12 +213,12 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
    * the latter is the desktop shell's, as NSH's `setColorScheme` stops at the
    * views. Failing to tint the bar must not undo the choice itself.
    */
-  const applyAppearance = (value: Appearance) => {
+  const applyAppearance = async (value: Appearance): Promise<void> => {
     appearance.set(value);
-    chooseAppearance(value);
     desktopService.setAppearance(value).catch((cause: unknown) => {
       console.warn("the native window appearance did not change", cause);
     });
+    await chooseAppearance(value);
   };
 
   const perform = async (operation: () => Promise<void>) => {
@@ -464,6 +466,113 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
     }
   };
 
+  const collectBackupClientState = async (): Promise<BackupClientState> => {
+    const [savedAppearance, savedLocale, desktopState, harnessState] = await Promise.all([
+      readAppearance(),
+      readLocale(),
+      desktopService.snapshot(),
+      takeover.status(),
+    ]);
+    syncFontStateFromDesktop(desktopState);
+    desktop.mutate(desktopState);
+    takeoverController.mutate(harnessState);
+    return {
+      preferredProxyPort: harnessState.preferredProxyPort ?? null,
+      grokCli: harnessState.grokCli.settings ?? defaultGrokCliSettings,
+      desktop: {
+        showDockIcon: desktopState.showDockIcon,
+        silentStart: desktopState.silentStart,
+        interfaceFont: desktopState.interfaceFont,
+      },
+      ui: {
+        appearance: savedAppearance,
+        locale: savedLocale,
+        autoUpdateCheck: autoUpdateCheck(),
+      },
+    };
+  };
+
+  const applyImportedBackup = async (result: BackupImportResult): Promise<string | null> => {
+    await providers.refetch();
+    if (result.scope === "providers-only") {
+      return null;
+    }
+
+    await Promise.all([
+      models.refetch(),
+      webTools.refetch(),
+      imageGen.refetch(),
+    ]);
+
+    const warnings: string[] = [];
+    const imported = result.importedClientState;
+
+    if (imported.harness != null) {
+      try {
+        takeoverController.mutate(
+          await takeover.setPreferredPort(imported.harness.preferredProxyPort ?? null),
+        );
+        portDraft.set(null);
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+    }
+
+    if (imported.grokCli != null) {
+      try {
+        takeoverController.mutate(await takeover.setGrokCliSettings(imported.grokCli));
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+    }
+
+    if (imported.desktop != null) {
+      try {
+        let nextDesktop = await desktopService.setSilentStart(imported.desktop.silentStart);
+        nextDesktop = await desktopService.setDockIconVisible(imported.desktop.showDockIcon);
+        if (current().platform === "windows") {
+          const updatedFont = await chooseInterfaceFont(
+            desktopService,
+            imported.desktop.interfaceFont,
+          );
+          if (updatedFont != null) {
+            nextDesktop = updatedFont;
+          } else {
+            warnings.push(
+              t("settings.font.downloadFailed", { message: fontDownloadError() }),
+            );
+          }
+        } else {
+          nextDesktop = await desktopService.setInterfaceFont(imported.desktop.interfaceFont);
+          syncFontStateFromDesktop(nextDesktop);
+        }
+        desktop.mutate(nextDesktop);
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+    }
+
+    if (imported.ui != null) {
+      try {
+        await applyAppearance(imported.ui.appearance);
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+      try {
+        await chooseLocale(imported.ui.locale ?? null);
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+      try {
+        await setAutoUpdateCheck(imported.ui.autoUpdateCheck);
+      } catch (cause) {
+        warnings.push(errorText(cause));
+      }
+    }
+
+    return warnings.length > 0 ? warnings.join("; ") : null;
+  };
+
   const openReleasePage = async () => {
     const update = updateState().update;
     if (!update) return;
@@ -694,7 +803,11 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
                   label={t("settings.appearance.title")}
                   value={appearance()}
                   options={appearanceOptions()}
-                  onChange={(next) => applyAppearance(next as Appearance)}
+                  onChange={(next) => {
+                    void applyAppearance(next as Appearance).catch((cause: unknown) => {
+                      error.set(errorText(cause));
+                    });
+                  }}
                 />
               </SettingRow>
               <SettingRow title={t("settings.language.title")} description={t("settings.language.description")} divided>
@@ -704,7 +817,9 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
                     testID="settings-language"
                     value={localePreference()}
                     items={languageItems()}
-                    onChange={(value) => chooseLocale(value === "system" ? null : value)}
+                    onChange={(value) => {
+                      void chooseLocale(value === "system" ? null : value);
+                    }}
                   />
                 </View>
               </SettingRow>
@@ -1027,8 +1142,20 @@ export function SystemSettings(props: { initialCategory?: SettingsCategory }) {
               </If>
             </SettingGroup>
 
+            <If when={backupService !== undefined}>
+              <BackupSettings
+                backup={backupService!}
+                appVersion={version}
+                busy={busy}
+                staggerIndex={sectionIndex(11, 2)}
+                collectClientState={collectBackupClientState}
+                onImported={applyImportedBackup}
+                onError={(message) => error.set(message)}
+              />
+            </If>
+
             <If when={capture !== null}>
-              <SettingGroup label={t("settings.debug.title")} icon="search" staggerIndex={sectionIndex(11, 2)}>
+              <SettingGroup label={t("settings.debug.title")} icon="search" staggerIndex={sectionIndex(12, 3)}>
                 <SettingRow title={t("settings.debug.capture_enabled")} description={t("settings.debug.capture_enabled_hint")}>
                   <Switch
                     checked={captureEnabled()}

@@ -1,4 +1,5 @@
 use super::*;
+use crate::providers::{ModelPrice, ModelPriceTier, host_label, mask_secret, normalize_base_url};
 
 fn temp_store() -> (tempfile::TempDir, Store) {
     let dir = tempfile::tempdir().unwrap();

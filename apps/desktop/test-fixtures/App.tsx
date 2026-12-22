@@ -3,6 +3,11 @@ import type { WindowRef } from "nsh/desktop";
 import { Harness } from "alphaio-byok/native";
 import type {
   AskQuestionSettings,
+  BackupExportRequest,
+  BackupExportResult,
+  BackupImportRequest,
+  BackupImportResult,
+  BackupInspectResult,
   CallDetail,
   CallsSnapshot,
   DesktopState,
@@ -47,6 +52,9 @@ const baseTakeover = {
   initializeCa: () => host.call<HarnessState>("cursor.initializeCa"),
   setEnabled: (enabled: boolean) => host.call<HarnessState>("cursor.setEnabled", { enabled }),
   setPreferredPort: (port: number | null) => host.call<HarnessState>("cursor.setPreferredPort", { port }),
+  setAgentsWindowEnabled: (enabled: boolean) => host.call<HarnessState>("cursor.setAgentsWindowEnabled", { enabled }),
+  runAgentsWindowCommand: () => host.call<HarnessState>("cursor.runAgentsWindowCommand"),
+  openAppManagementSettings: () => host.call<void>("cursor.openAppManagementSettings"),
   setGrokCliEnabled: (enabled: boolean) => host.call<HarnessState>("cursor.setGrokCliEnabled", { enabled }),
   setGrokCliSettings: (settings: HarnessState["grokCli"]["settings"]) =>
     host.call<HarnessState>("cursor.setGrokCliSettings", { settings }),
@@ -232,6 +240,18 @@ const imageGen = {
   update: (patch: ImageGenPatch) => host.call<ImageGenState>("imageGen.update", { patch }),
 };
 
+const backup = {
+  pickExportPath: (suggestedName: string) =>
+    host.call<string | null>("backup.pickExportPath", { suggestedName }),
+  pickImportPath: () => host.call<string | null>("backup.pickImportPath"),
+  exportBackup: (request: BackupExportRequest) =>
+    host.call<BackupExportResult>("backup.exportBackup", { request }),
+  inspectBackup: (path: string, password?: string | null) =>
+    host.call<BackupInspectResult>("backup.inspectBackup", { path, password: password ?? null }),
+  importBackup: (request: BackupImportRequest) =>
+    host.call<BackupImportResult>("backup.importBackup", { request }),
+};
+
 void Promise.all([
   restoreAppearance().then(async (appearance) => {
     if (appearance) await desktop.setAppearance(appearance);
@@ -245,7 +265,7 @@ void Promise.all([
   const silentStart = !development && desktopState.silentStart;
   let window: WindowRef | undefined;
   installScrollbarTheme();
-  mount(() => <Cursor takeover={takeover} calls={calls} desktop={desktop} models={models} providers={providers} webTools={webTools} imageGen={imageGen} trayIcon={trayIcon} silentStart={silentStart} development={development} onWindow={(value) => { window = value; }} />);
+  mount(() => <Cursor takeover={takeover} calls={calls} desktop={desktop} models={models} providers={providers} webTools={webTools} imageGen={imageGen} backup={backup} trayIcon={trayIcon} silentStart={silentStart} development={development} onWindow={(value) => { window = value; }} />);
   if (!silentStart) window?.focus();
   if (!development && host.params.startUpdateScheduler) startUpdateScheduler();
   host.on("tray.open", () => window?.focus());

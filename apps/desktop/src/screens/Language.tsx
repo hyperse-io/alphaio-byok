@@ -19,10 +19,16 @@ const NAMES: Record<string, string> = {
 };
 
 /** Stores the choice (`null` follows the system again) and applies it now. */
-export function chooseLocale(tag: string | null) {
+export async function chooseLocale(tag: string | null): Promise<void> {
   setLocale(tag);
   const key = localeStorageKey();
-  void (tag === null ? Storage.removeItem(key) : Storage.setItem(key, tag));
+  await (tag === null ? Storage.removeItem(key) : Storage.setItem(key, tag));
+}
+
+/** Reads the explicitly saved locale tag, or `null` when following the system. */
+export async function readLocale(): Promise<string | null> {
+  const saved = await Storage.getItem(localeStorageKey());
+  return saved && availableLocales().some((tag) => tag === saved) ? saved : null;
 }
 
 /**

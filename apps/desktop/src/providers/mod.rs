@@ -10,6 +10,7 @@ mod store;
 
 use std::sync::{Arc, OnceLock};
 
+use serde::{Deserialize, Serialize};
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
@@ -32,14 +33,139 @@ pub use bridge::{
 pub(crate) use fetch::FetchedModel;
 pub use store::ProviderKind;
 pub(crate) use store::{
-    AddModelInput, CustomProviderSnapshot, LocalMagpieStatusSnapshot, ModelHeader, ModelPrice,
-    ModelPriceTier, ModelUpdate, ProviderImageModelSnapshot, ProviderKeySnapshot,
-    ProviderModelSnapshot, ProvidersSnapshotData, ResolvedProviderEndpoint, Toggle,
+    AddModelInput, CustomProviderRecord, CustomProviderSnapshot, LocalMagpieStatusSnapshot,
+    ModelHeader, ModelUpdate, ProviderImageModelSnapshot, ProviderImportMode, ProviderImportStats,
+    ProviderKeySnapshot, ProviderModelSnapshot, ProvidersRollbackSnapshot, ProvidersSnapshotData,
+    ResolvedProviderEndpoint, SecretPolicy, Toggle, summarize_backup_providers,
 };
 
 use client::HttpClients;
 use local_magpie::LocalMagpie;
 use store::Store;
+
+/// What one million tokens of a model cost, in US dollars.
+///
+/// A model with no price carries `None`: the call log then shows no estimate
+/// instead of a made-up one. Tiers are the long-context prices: the highest
+/// `above` at or below a call's input tokens wins over the base price.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelPrice {
+    pub input: f64,
+    pub output: f64,
+    #[serde(default)]
+    pub cache_read: f64,
+    #[serde(default)]
+    pub cache_write: f64,
+    #[serde(default)]
+    pub cache_write_1h: Option<f64>,
+    #[serde(default)]
+    pub tiers: Vec<ModelPriceTier>,
+}
+
+/// The prices that start above a number of input tokens.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelPriceTier {
+    pub above: u64,
+    pub input: f64,
+    pub output: f64,
+    #[serde(default)]
+    pub cache_read: f64,
+    #[serde(default)]
+    pub cache_write: f64,
+}
+
+impl ModelPrice {
+    /// What a call with these token counts costs, in US dollars.
+    ///
+    /// The long-context tier whose `above` the prompt reached replaces the
+    /// base rates for every kind of token in the call.
+    #[must_use]
+    #[expect(
+        clippy::cast_precision_loss,
+        clippy::as_conversions,
+        reason = "token counts are far below 2^53 in practice, and an estimate does not need exact f64 representation"
+    )]
+    pub fn cost_usd(
+        &self,
+        input_tokens: u64,
+        output_tokens: u64,
+        cache_read_tokens: u64,
+        cache_write_tokens: u64,
+    ) -> f64 {
+        let tier = self
+            .tiers
+            .iter()
+            .filter(|tier| tier.above <= input_tokens)
+            .max_by_key(|tier| tier.above);
+        let (input, output, cache_read, cache_write) = tier.map_or(
+            (self.input, self.output, self.cache_read, self.cache_write),
+            |tier| (tier.input, tier.output, tier.cache_read, tier.cache_write),
+        );
+        let total = input_tokens as f64 * input
+            + output_tokens as f64 * output
+            + cache_read_tokens as f64 * cache_read
+            + cache_write_tokens as f64 * cache_write;
+        total / 1_000_000.0
+    }
+}
+
+pub(crate) fn normalize_base_url(raw: &str) -> Result<String> {
+    let trimmed = raw.trim().trim_end_matches('/');
+    if trimmed.is_empty() {
+        return Err(Error::Config("provider base URL must not be empty".into()));
+    }
+    let parsed = Url::parse(trimmed)
+        .map_err(|error| Error::Config(format!("invalid provider base URL: {error}")))?;
+    if !matches!(parsed.scheme(), "http" | "https") {
+        return Err(Error::Config(
+            "provider base URL must use http or https".into(),
+        ));
+    }
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(Error::Config(
+            "provider base URL must not contain credentials".into(),
+        ));
+    }
+    if parsed.host_str().is_none_or(str::is_empty) {
+        return Err(Error::Config("provider base URL must have a host".into()));
+    }
+    Ok(trimmed.to_owned())
+}
+
+#[must_use]
+pub(crate) fn host_label(base_url: &str) -> String {
+    let Ok(parsed) = Url::parse(base_url) else {
+        return base_url.to_owned();
+    };
+    let Some(host) = parsed.host_str() else {
+        return base_url.to_owned();
+    };
+    match parsed.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    }
+}
+
+#[must_use]
+pub(crate) fn mask_secret(secret: &str) -> String {
+    let trimmed = secret.trim();
+    let count = trimmed.chars().count();
+    if count <= 8 {
+        return "••••".to_owned();
+    }
+    let prefix: String = trimmed.chars().take(4).collect();
+    let suffix: String = trimmed
+        .chars()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    format!("{prefix}…{suffix}")
+}
 
 static SHARED_STORE: OnceLock<ProviderStore> = OnceLock::new();
 
@@ -125,7 +251,7 @@ impl ProviderStore {
             if provider.kind == ProviderKind::LocalMagpie {
                 let (gateway_url, models, status) = self.local_magpie.snapshot_overlay();
                 provider.base_url.clone_from(&gateway_url);
-                provider.host = store::host_label(&gateway_url);
+                provider.host = host_label(&gateway_url);
                 provider.models = models;
                 provider.local_magpie = Some(status);
             }
@@ -338,6 +464,37 @@ impl ProviderStore {
         Ok(self.snapshot())
     }
 
+    pub(crate) fn export_backup(&self, secrets: SecretPolicy) -> Vec<CustomProviderRecord> {
+        self.store.export_records(secrets)
+    }
+
+    pub(crate) fn validate_backup(
+        records: &[CustomProviderRecord],
+        secrets: SecretPolicy,
+    ) -> Result<()> {
+        Store::validate_import(records, secrets)
+    }
+
+    pub(crate) fn import_backup_sync(
+        &self,
+        incoming: &[CustomProviderRecord],
+        mode: ProviderImportMode,
+        secrets: SecretPolicy,
+    ) -> Result<(ProviderImportStats, ProvidersRollbackSnapshot)> {
+        self.store.import_records(incoming, mode, secrets)
+    }
+
+    pub(crate) fn restore_backup_rollback_sync(
+        &self,
+        snapshot: ProvidersRollbackSnapshot,
+    ) -> Result<()> {
+        self.store.restore_rollback(snapshot)
+    }
+
+    pub(crate) async fn apply_imported_local_magpie(&self) {
+        self.apply_local_magpie_runtime().await;
+    }
+
     fn local_magpie_enabled(&self) -> bool {
         self.store
             .local_magpie_meta()
@@ -449,7 +606,7 @@ impl ProviderStore {
     ) -> Result<Vec<FetchedModel>> {
         let target = self.store.resolve_fetch(provider_id)?;
         let base_url = match base_url_override {
-            Some(raw) => store::normalize_base_url(raw)?,
+            Some(raw) => normalize_base_url(raw)?,
             None => target.base_url,
         };
         let protocol = protocol_override.unwrap_or(target.protocol);
@@ -465,7 +622,7 @@ impl ProviderStore {
         protocol: ProtocolKind,
         secret: &str,
     ) -> Result<Vec<FetchedModel>> {
-        let base_url = store::normalize_base_url(base_url)?;
+        let base_url = normalize_base_url(base_url)?;
         let url = Url::parse(&base_url)
             .map_err(|error| Error::Config(format!("invalid provider base URL: {error}")))?;
         let client = self.http.client_for(&url)?;
@@ -510,7 +667,7 @@ impl ProviderStore {
         protocol: ProtocolKind,
         model: &str,
     ) -> Result<detect::Detection> {
-        let base_url = store::normalize_base_url(base_url)?;
+        let base_url = normalize_base_url(base_url)?;
         let url = Url::parse(&base_url)
             .map_err(|error| Error::Config(format!("invalid provider base URL: {error}")))?;
         let client = self.http.probe_client_for(&url)?;
@@ -524,7 +681,7 @@ impl ProviderStore {
         model: &str,
         picked: &[String],
     ) -> Result<Vec<detect::Detection>> {
-        let base_url = store::normalize_base_url(base_url)?;
+        let base_url = normalize_base_url(base_url)?;
         let url = Url::parse(&base_url)
             .map_err(|error| Error::Config(format!("invalid provider base URL: {error}")))?;
         let client = self.http.probe_client_for(&url)?;
@@ -552,7 +709,7 @@ impl ProviderStore {
         secret: &str,
         models: &[String],
     ) -> Result<(Vec<detect::ModelDetection>, Vec<detect::Detection>)> {
-        let base_url = store::normalize_base_url(base_url)?;
+        let base_url = normalize_base_url(base_url)?;
         let url = Url::parse(&base_url)
             .map_err(|error| Error::Config(format!("invalid provider base URL: {error}")))?;
         let client = self.http.probe_client_for(&url)?;

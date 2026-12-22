@@ -447,6 +447,114 @@ impl WebToolsSettings {
         *self.state.write() = normalized;
         Ok(snapshot)
     }
+
+    pub(crate) fn export_config(&self, secrets: SecretMode) -> WebToolsConfig {
+        let mut config = self.state.read().clone();
+        if secrets == SecretMode::Redact {
+            for provider in &mut config.search.providers {
+                provider.api_key.clear();
+            }
+            config.fetch.andi_api_key.clear();
+            config.fetch.jina_api_key.clear();
+            config.fetch.firecrawl_api_key.clear();
+        }
+        config
+    }
+
+    pub(crate) fn snapshot_for_rollback(&self) -> Result<WebToolsRollbackSnapshot> {
+        let state = self.state.read().clone();
+        let disk_bytes = match fs::read(&self.path) {
+            Ok(data) => Some(data),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(error.into()),
+        };
+        Ok(WebToolsRollbackSnapshot { state, disk_bytes })
+    }
+
+    pub(crate) fn restore_rollback(&self, snapshot: WebToolsRollbackSnapshot) -> Result<()> {
+        match snapshot.disk_bytes.as_deref() {
+            Some(data) => {
+                if let Some(parent) = self.path.parent()
+                    && !parent.as_os_str().is_empty()
+                {
+                    fs::create_dir_all(parent)?;
+                }
+                crate::storage::write_with_mode(&self.path, data, 0o600)?;
+            }
+            None => match fs::remove_file(&self.path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            },
+        }
+        *self.state.write() = snapshot.state;
+        Ok(())
+    }
+
+    pub(crate) fn replace_config(
+        &self,
+        incoming: WebToolsConfig,
+        secrets: SecretRestoreMode,
+    ) -> Result<WebToolsState> {
+        let existing = self.state.read().clone();
+        let mut next = normalize_config(incoming);
+        if secrets == SecretRestoreMode::PreserveExisting {
+            for provider in &mut next.search.providers {
+                if provider.kind.supports_api_key()
+                    && provider.api_key.is_empty()
+                    && let Some(prev) = existing
+                        .search
+                        .providers
+                        .iter()
+                        .find(|item| item.kind == provider.kind)
+                {
+                    provider.api_key.clone_from(&prev.api_key);
+                }
+            }
+            if next.fetch.andi_api_key.is_empty() {
+                next.fetch
+                    .andi_api_key
+                    .clone_from(&existing.fetch.andi_api_key);
+            }
+            if next.fetch.jina_api_key.is_empty() {
+                next.fetch
+                    .jina_api_key
+                    .clone_from(&existing.fetch.jina_api_key);
+            }
+            if next.fetch.firecrawl_api_key.is_empty() {
+                next.fetch
+                    .firecrawl_api_key
+                    .clone_from(&existing.fetch.firecrawl_api_key);
+            }
+        }
+        if let Some(parent) = self.path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let mut data = serde_json::to_vec_pretty(&next)?;
+        data.push(b'\n');
+        crate::storage::write_with_mode(&self.path, &data, 0o600)?;
+        let snapshot = view_from_config(&next);
+        *self.state.write() = next;
+        Ok(snapshot)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SecretMode {
+    Include,
+    Redact,
+}
+
+/// Raw pre-import web-tools state used to roll back a partially failed backup import.
+pub(crate) struct WebToolsRollbackSnapshot {
+    state: WebToolsConfig,
+    disk_bytes: Option<Vec<u8>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SecretRestoreMode {
+    Overwrite,
+    PreserveExisting,
 }
 
 static SHARED: OnceLock<Arc<WebToolsSettings>> = OnceLock::new();

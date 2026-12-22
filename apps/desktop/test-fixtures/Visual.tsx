@@ -56,6 +56,14 @@ const state: HarnessState = {
   preferredProxyPort: null,
   dataDir: "/Users/test/.alphaio-byok",
   caInstallCommand: "sudo security add-trusted-cert placeholder-ca.crt",
+  agentsWindow: {
+    state: "disabled",
+    targetPaths: ["/Applications/Cursor.app/Contents/Resources/app/extensions/cursor-agent-host/dist/agent-host-daemon/dist/bin/daemon.cjs"],
+    pendingAction: null,
+    manualCommand: null,
+    canRunInTerminal: false,
+    canOpenAppManagement: true,
+  },
   grokCli: {
     supported: true,
     installed: false,
@@ -93,6 +101,9 @@ const takeover = {
   initializeCa: async () => liveState,
   setEnabled: async () => liveState,
   setPreferredPort: async (_port: number | null) => liveState,
+  setAgentsWindowEnabled: async (_enabled: boolean) => liveState,
+  runAgentsWindowCommand: async () => liveState,
+  openAppManagementSettings: async () => {},
   setGrokCliEnabled: async (_enabled: boolean) => liveState,
   setGrokCliSettings: async () => liveState,
 };
@@ -472,9 +483,61 @@ const webTools = {
   update: async (_patch: WebToolsPatch): Promise<WebToolsState> => defaultWebToolsState,
 };
 
+const backup = {
+  pickExportPath: async () => "/tmp/alphaio-byok-backup.json",
+  pickImportPath: async () => "/tmp/alphaio-byok-backup.json",
+  exportBackup: async () => ({
+    path: "/tmp/alphaio-byok-backup.json",
+    fileName: "alphaio-byok-backup.json",
+    encrypted: false,
+    includesSecrets: true,
+    customProviderCount: 1,
+    modelCount: 1,
+    keyCount: 1,
+  }),
+  inspectBackup: async () => ({
+    status: "ready" as const,
+    fileName: "alphaio-byok-backup.json",
+    formatVersion: 1,
+    exportedAt: "2026-12-16T10:00:00Z",
+    appVersion: "0.1.1",
+    encrypted: false,
+    contentDigest: "visual-mock-digest",
+    includesSecrets: true,
+    preview: {
+      customProviderCount: 2,
+      modelCount: 5,
+      keyCount: 3,
+      sections: [
+        "providers" as const,
+        "local-magpie" as const,
+        "catalog" as const,
+        "web-tools" as const,
+        "image-gen" as const,
+        "grok-cli" as const,
+        "preferred-port" as const,
+        "desktop" as const,
+        "ui" as const,
+      ],
+    },
+  }),
+  importBackup: async () => ({
+    scope: "all" as const,
+    mode: "merge" as const,
+    includesSecrets: true,
+    providersIncluded: true,
+    customProviderCount: 2,
+    addedProviders: 1,
+    updatedProviders: 1,
+    preservedProviders: 0,
+    modelCount: 5,
+    importedClientState: {},
+  }),
+};
+
 void restoreLocale().then(() => {
   let window: WindowRef | undefined;
-  mount(() => <Cursor takeover={takeover} calls={calls} desktop={desktop} models={models} providers={providers} webTools={webTools} trayIcon={trayIcon} onWindow={(value) => { window = value; }} />);
+  mount(() => <Cursor takeover={takeover} calls={calls} desktop={desktop} models={models} providers={providers} webTools={webTools} backup={backup} trayIcon={trayIcon} onWindow={(value) => { window = value; }} />);
   window?.focus();
   host.on("tray.open", () => window?.focus());
 });
