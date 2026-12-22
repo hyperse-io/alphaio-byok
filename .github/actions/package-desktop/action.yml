@@ -101,6 +101,11 @@ runs:
         if [[ -n "${TARGET_ARCH}" ]]; then
           args+=(--arch "${TARGET_ARCH}")
         fi
+        if [[ "${TARGET}" == "macos" ]]; then
+          # NSH 0.10 signs macOS packages only with --sign, and writes the
+          # updater archive after signing. `-` keeps the ad hoc signature.
+          args+=(--sign -)
+        fi
         args+=(-o "${OUT_DIR}")
         nsh "${args[@]}"
 
